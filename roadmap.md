@@ -9,10 +9,17 @@
 - [x] Stylesheet loads again (font import pointed at a file that exists)
 - [x] Eight home sections styled for light/dark, EN/AR, desktop/mobile
 # RoZenX Stage 3 (backend: schema, sign-in, access rules)
-Spec: uploaded "Stage 3 — Supabase Schema / Auth / RLS". Edge Functions in the spec are built as server routes/functions (this stack has no Deno edge functions).
+Spec: uploaded "Stage 3 — Supabase Schema / Auth / RLS". Edge Functions in the spec are built as server routes (this stack has no Deno edge functions); migrations live in drizzle/migrations.
 - [x] Lovable Cloud enabled
-- [ ] Migration: enums, 13 tables, helpers, triggers, RLS, revokes, 3 buckets, 6 RPCs, seed from Stage 2 fixtures — waits on the user's answer about where roles are stored
-- [ ] First super admin account — waits on the user's email
-- [ ] Server endpoints: contact submit, invite user, leads CSV export, audit writer — contact submit also needs Turnstile keys and a notification address
-- [ ] Sign-in settings: sign-up off, email/password + invite/reset links
-- [ ] Per-role access tests from the acceptance criteria
+- [x] Migration: enums, 13 tables, helpers, triggers, RLS, revokes, storage policies, 6 RPCs, seed from Stage 2 fixtures (roles on profiles, user's choice)
+- [x] Buckets media / attachments / avatars with size and type caps
+- [ ] media and avatars must be public per the blueprint, but the workspace blocks public buckets; they are private for now — waits on the user allowing public buckets
+- [x] First super admin profile for abcmoon@gmail.com (no password yet; first sign-in needs the Stage 4 sign-in/reset page)
+- [x] Sign-in settings: sign-up off, email/password on, leaked-password check on
+- [x] Server endpoints: /api/public/contact-form-submit, /api/admin-invite-user, /api/csv-export-leads, /api/public/audit-log-writer
+- [x] Simple contact submission limit (5 per visitor, 3 per email, per hour), approved by the user
+- [x] Per-role access tests from the acceptance criteria (run against the live rules with a temporary test account)
+- [ ] Turnstile secret (TURNSTILE_SECRET_KEY) — waits on the user; until then contact submit answers 503 and stores nothing
+- [ ] Owner notification email to abcmoon2@gmail.com on new inquiry — waits on the user setting up a sender email domain
+- [ ] Not exercised: a real invitation email, a full accepted contact submission (needs Turnstile keys), the 403/409/429 paths of contact submit
+- [ ] Stage 4 (not supplied): wire the public pages, contact form and admin screens to this backend

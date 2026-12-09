@@ -14,8 +14,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminSplatRouteImport } from './routes/admin.$'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as ApiAdminInviteUserRouteImport } from './routes/api/admin-invite-user'
+import { Route as ApiCsvExportLeadsRouteImport } from './routes/api/csv-export-leads'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
+import { Route as ApiPublicAuditLogWriterRouteImport } from './routes/api/public/audit-log-writer'
+import { Route as ApiPublicContactFormSubmitRouteImport } from './routes/api/public/contact-form-submit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,6 +46,16 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminInviteUserRoute = ApiAdminInviteUserRouteImport.update({
+  id: '/api/admin-invite-user',
+  path: '/api/admin-invite-user',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCsvExportLeadsRoute = ApiCsvExportLeadsRouteImport.update({
+  id: '/api/csv-export-leads',
+  path: '/api/csv-export-leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesSlugRoute = ServicesSlugRouteImport.update({
   id: '/services/$slug',
   path: '/services/$slug',
@@ -52,6 +66,17 @@ const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
   path: '/solutions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAuditLogWriterRoute = ApiPublicAuditLogWriterRouteImport.update({
+  id: '/api/public/audit-log-writer',
+  path: '/api/public/audit-log-writer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicContactFormSubmitRoute =
+  ApiPublicContactFormSubmitRouteImport.update({
+    id: '/api/public/contact-form-submit',
+    path: '/api/public/contact-form-submit',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,8 +84,12 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
+  '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
+  '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -68,8 +97,12 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
+  '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
+  '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -78,8 +111,12 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
+  '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
+  '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -89,8 +126,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$'
     | '/admin/login'
+    | '/api/admin-invite-user'
+    | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/api/public/audit-log-writer'
+    | '/api/public/contact-form-submit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -98,8 +139,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$'
     | '/admin/login'
+    | '/api/admin-invite-user'
+    | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/api/public/audit-log-writer'
+    | '/api/public/contact-form-submit'
   id:
     | '__root__'
     | '/'
@@ -107,8 +152,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$'
     | '/admin/login'
+    | '/api/admin-invite-user'
+    | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/api/public/audit-log-writer'
+    | '/api/public/contact-form-submit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -117,8 +166,12 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   AdminSplatRoute: typeof AdminSplatRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  ApiAdminInviteUserRoute: typeof ApiAdminInviteUserRoute
+  ApiCsvExportLeadsRoute: typeof ApiCsvExportLeadsRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
+  ApiPublicAuditLogWriterRoute: typeof ApiPublicAuditLogWriterRoute
+  ApiPublicContactFormSubmitRoute: typeof ApiPublicContactFormSubmitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +211,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-invite-user': {
+      id: '/api/admin-invite-user'
+      path: '/api/admin-invite-user'
+      fullPath: '/api/admin-invite-user'
+      preLoaderRoute: typeof ApiAdminInviteUserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/csv-export-leads': {
+      id: '/api/csv-export-leads'
+      path: '/api/csv-export-leads'
+      fullPath: '/api/csv-export-leads'
+      preLoaderRoute: typeof ApiCsvExportLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services/$slug': {
       id: '/services/$slug'
       path: '/services/$slug'
@@ -172,6 +239,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SolutionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/audit-log-writer': {
+      id: '/api/public/audit-log-writer'
+      path: '/api/public/audit-log-writer'
+      fullPath: '/api/public/audit-log-writer'
+      preLoaderRoute: typeof ApiPublicAuditLogWriterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/contact-form-submit': {
+      id: '/api/public/contact-form-submit'
+      path: '/api/public/contact-form-submit'
+      fullPath: '/api/public/contact-form-submit'
+      preLoaderRoute: typeof ApiPublicContactFormSubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -181,8 +262,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   AdminSplatRoute: AdminSplatRoute,
   AdminLoginRoute: AdminLoginRoute,
+  ApiAdminInviteUserRoute: ApiAdminInviteUserRoute,
+  ApiCsvExportLeadsRoute: ApiCsvExportLeadsRoute,
   ServicesSlugRoute: ServicesSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
+  ApiPublicAuditLogWriterRoute: ApiPublicAuditLogWriterRoute,
+  ApiPublicContactFormSubmitRoute: ApiPublicContactFormSubmitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

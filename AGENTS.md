@@ -39,3 +39,8 @@ use the editor.
 - Detail-page contact handoff uses validated optional search parameters so project and solution choices survive navigation.
 - Scroll reveals render visible on the server and hide only after mount (`Reveal`); never ship server HTML with opacity 0, so content survives slow or failed scripts.
 - Font `@import`s in src/styles.css must name a CSS file that exists in the package; a missing one fails the whole stylesheet build.
+
+- Stage 3 backend follows the uploaded blueprint: 13 locked tables, roles on `profiles` (owner's choice), guarded by `trg_guard_profile`; never add tables/columns or weaken that trigger without a blueprint change.
+- The blueprint's Edge Functions are TanStack server routes; each route file only dynamic-imports its handler from `src/lib/api/*.server.ts` so service-role code never reaches the browser bundle.
+- `inquiries`, `site_settings` and `sections_visibility` are written only through their RPCs or the service role; never grant browsers INSERT/UPDATE on them.
+- Staff endpoints verify the caller's bearer token and active role in the handler (`authenticateStaff`) before any service-role work.
