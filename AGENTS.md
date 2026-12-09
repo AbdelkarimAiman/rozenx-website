@@ -44,3 +44,4 @@ use the editor.
 - The blueprint's Edge Functions are TanStack server routes; each route file only dynamic-imports its handler from `src/lib/api/*.server.ts` so service-role code never reaches the browser bundle.
 - `inquiries`, `site_settings` and `sections_visibility` are written only through their RPCs or the service role; never grant browsers INSERT/UPDATE on them.
 - Staff endpoints verify the caller's bearer token and active role in the handler (`authenticateStaff`) before any service-role work.
+- Storage read rules are staff-only for every bucket; public files are served by public bucket URLs or signed links, never by an anyone-reads rule (which lets visitors list the whole bucket).
