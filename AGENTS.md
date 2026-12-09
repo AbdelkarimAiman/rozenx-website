@@ -37,3 +37,5 @@ use the editor.
 - Stage 2 public data uses typed bilingual fixtures and publication/visibility gates; replace the source with Stage 3 data without changing presentation contracts.
 - Contact remains a validation-only draft until verified server submission is implemented; never simulate delivery or store inquiries in browser storage.
 - Detail-page contact handoff uses validated optional search parameters so project and solution choices survive navigation.
+- Scroll reveals render visible on the server and hide only after mount (`Reveal`); never ship server HTML with opacity 0, so content survives slow or failed scripts.
+- Font `@import`s in src/styles.css must name a CSS file that exists in the package; a missing one fails the whole stylesheet build.

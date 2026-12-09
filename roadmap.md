@@ -5,5 +5,7 @@
 - [x] Service, solution, legal, and admin route shells
 - [x] Accessibility, preference tests, and desktop/mobile verification
 
-Only Stage 1 was supplied; subsequent stages are not in scope.
-- [ ] Review and implement newly supplied Stage 2 after Stage 1 is complete
+# RoZenX Stage 2 (visual)
+- [x] Stylesheet loads again (font import pointed at a file that exists)
+- [x] Eight home sections styled for light/dark, EN/AR, desktop/mobile
+- [ ] Stage 3: real data, contact delivery, admin — not started, waits on the user

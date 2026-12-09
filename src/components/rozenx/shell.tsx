@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/com
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { usePreferences } from './provider';
 import type { Theme } from '@/lib/preferences';
+import { copy, navLinks, visibleSection } from '@/lib/site-content';
 export function Brand() { return <span className="brand" dir="ltr">RoZen<span className="brand-x">X</span><span className="text-primary">.</span></span>; }
 const nav = ['services', 'solutions', 'process', 'portfolio', 'faq'] as const;
 export function Header() {
@@ -24,6 +25,14 @@ export function Header() {
  </div></div></header></>;
 }
 export function Footer() {
- const { t } = useTranslation(); const { reduced, setReduced } = usePreferences();
- return <footer id="footer" className="footer-band"><div className="site-container"><div className="flex flex-wrap items-start justify-between gap-8 pb-10"><Link to="/" aria-label="RoZenX"><Brand /></Link><div className="flex flex-wrap gap-x-8 gap-y-2">{nav.map(key => <Link className="nav-link" key={key} to="/" hash={key}>{t(key)}</Link>)}</div><Button variant="outline" size="icon" asChild title={t('top')}><a href="#main" aria-label={t('top')}><ArrowUp /></a></Button></div><div className="flex flex-wrap items-center justify-between gap-5 border-t pt-6 text-xs text-muted-foreground"><p>© {new Date().getFullYear()} RoZenX. {t('rights')}</p><div className="flex items-center gap-6"><Link className="nav-link" to="/privacy">{t('privacy')}</Link><Link className="nav-link" to="/terms">{t('terms')}</Link></div><label className="flex min-h-11 items-center gap-3"><Switch checked={reduced} onCheckedChange={setReduced} aria-label={t('reducedMotion')} />{t('reducedMotion')}</label></div></div></footer>;
+ const { t } = useTranslation(); const { reduced, setReduced, locale } = usePreferences(); const c = copy[locale];
+ const visible = navLinks.filter(link => link.is_visible).sort((a, b) => a.sort_order - b.sort_order).map(link => link.key);
+ const sectionKeys = visible.filter(key => key !== 'privacy' && key !== 'terms');
+ const half = Math.ceil(sectionKeys.length / 2);
+ const column = (title: string, keys: string[]) => <div className="min-w-0"><h2 className="footer-heading">{title}</h2><ul className="mt-3 flex flex-col">{keys.map(key => <li key={key}>{key === 'privacy' ? <Link className="nav-link" to="/privacy">{t(key)}</Link> : key === 'terms' ? <Link className="nav-link" to="/terms">{t(key)}</Link> : <Link className="nav-link" to="/" hash={key}>{t(key)}</Link>}</li>)}</ul></div>;
+ if (!visibleSection('footer')) return null;
+ return <footer id="footer" className="footer-band"><div className="site-container"><div className="footer-columns">
+ <div className="footer-brand"><Link to="/" aria-label="RoZenX"><Brand /></Link><p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">{t('positioning')}</p><Button asChild className="mt-6"><Link to="/" hash="contact">{t('getInTouch')}<ArrowUpRight className="rtl:rotate-180" /></Link></Button></div>
+ {column(t('navigation'), sectionKeys.slice(0, half))}{column(c.company, sectionKeys.slice(half))}{column(c.legal, visible.filter(key => key === 'privacy' || key === 'terms'))}
+ </div><div className="footer-bottom"><p>© {new Date().getFullYear()} RoZenX. {t('rights')}</p><div className="flex flex-wrap items-center gap-x-6 gap-y-2"><label className="flex min-h-11 items-center gap-3"><Switch checked={reduced} onCheckedChange={setReduced} aria-label={t('reducedMotion')} />{t('reducedMotion')}</label><Button variant="outline" size="icon" asChild title={t('top')}><a href="#main" aria-label={t('top')}><ArrowUp /></a></Button></div></div></div></footer>;
 }
