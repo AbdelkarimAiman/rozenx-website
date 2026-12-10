@@ -1,123 +1,539 @@
-import { supabaseAdmin } from '@/integrations/supabase/client.server';
-import { inquirySubmissionSchema, uploadRequestSchema, safeAttachmentName, type InquirySubmission } from '@/lib/inquiry-schema';
-import { SUBMISSIONS_PER_EMAIL, SUBMISSIONS_PER_VISITOR, SUBMISSION_WINDOW_MS, rateLimitHeaders } from '@/lib/submission-limit';
-import { clientIp, ipHash, isRecord, jsonError, jsonResponse, readJson, sha256Hex } from './http.server';
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_MIME_TYPES,
+  inquirySubmissionSchema,
+  PENDING_ATTACHMENT_KEY,
+  safeAttachmentName,
+  type InquirySubmission,
+} from "@/lib/inquiry-schema";
+import {
+  SUBMISSIONS_PER_EMAIL,
+  SUBMISSIONS_PER_VISITOR,
+  SUBMISSION_WINDOW_MS,
+} from "@/lib/submission-limit";
+import {
+  clientIp,
+  corsHeaders,
+  ipHash,
+  isRecord,
+  jsonResponse,
+  readJson,
+  sha256Hex,
+} from "./http.server";
 
-const rateLimitResponse = (limit: number, resetAt: number, now: number) => jsonError(429, 'Too many submissions. Please try again later.', rateLimitHeaders(limit, resetAt, now));
+const BUCKET = "attachments";
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const MAX_ATTACHMENT_BYTES = 10485760; // 10 MB, mirrors inquiry-schema ATTACHMENT_MAX_BYTES
 
-const BUCKET = 'attachments';
-const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+type RateCheck = { key: string; windowSeconds: number; limit: number };
+type RateResult = { limited: boolean; headers: Record<string, string> };
 
-// Shape A: hand out a one-time upload link into attachments/pending/.
-async function requestUploadUrl(body: unknown): Promise<Response> {
-  const parsed = uploadRequestSchema.safeParse(body);
-  if (!parsed.success) return jsonError(400, 'Invalid attachment: allowed types are PDF, PNG, JPEG, WebP and ZIP, up to 10 MB');
-  const key = `pending/${crypto.randomUUID()}/${safeAttachmentName(parsed.data.filename)}`;
-  const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUploadUrl(key);
-  if (error || !data) { console.error('[contact-form-submit] upload url', error?.message); return jsonError(500, 'Could not prepare the upload'); }
-  return jsonResponse(200, { attachment_key: key, upload_url: data.signedUrl, token: data.token });
+// increment_rate_limit(p_key text, p_window_seconds int) returns integer (wave1 baseline migration).
+// It is granted to service_role only and is not present in the generated Database types yet,
+// so it is invoked through a minimal structural cast to the service-role client.
+type IncrementRateLimitClient = {
+  rpc: (
+    fn: "increment_rate_limit",
+    args: { p_key: string; p_window_seconds: number },
+  ) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
+};
+const rpcClient = supabaseAdmin as unknown as IncrementRateLimitClient;
+
+function defaultRateHeaders(): Record<string, string> {
+  const now = Date.now();
+  return {
+    "X-RateLimit-Limit": "5",
+    "X-RateLimit-Remaining": "5",
+    "X-RateLimit-Reset": String(Math.ceil((now + 600_000) / 1000)),
+  };
+}
+
+function rateResultHeaders(
+  count: number,
+  check: RateCheck,
+  limited: boolean,
+  nowMs: number,
+): Record<string, string> {
+  const resetAtMs = nowMs + check.windowSeconds * 1000;
+  const headers: Record<string, string> = {
+    "X-RateLimit-Limit": String(check.limit),
+    "X-RateLimit-Remaining": String(Math.max(0, check.limit - count)),
+    "X-RateLimit-Reset": String(Math.ceil(resetAtMs / 1000)),
+  };
+  if (limited) headers["Retry-After"] = String(Math.max(1, Math.ceil((resetAtMs - nowMs) / 1000)));
+  return headers;
+}
+
+/**
+ * Rate-limit approach (chosen): try the increment_rate_limit RPC for every window.
+ * If the RPC errors (unavailable / not yet migrated), fall back to the pre-existing
+ * stored-count logic in submission-limit.ts (counts inquiries in the last hour).
+ * If that fallback query also fails, log and proceed (fail-open) so a counter outage
+ * does not take down legitimate submissions; this is documented here deliberately.
+ * Returns null only to signal "RPC failed, use fallback".
+ */
+async function runRateLimitRpc(checks: RateCheck[]): Promise<RateResult | null> {
+  if (checks.length === 0) return { limited: false, headers: defaultRateHeaders() };
+  const now = Date.now();
+  const results: Array<{ check: RateCheck; count: number }> = [];
+  for (const check of checks) {
+    const { data, error } = await rpcClient.rpc("increment_rate_limit", {
+      p_key: check.key,
+      p_window_seconds: check.windowSeconds,
+    });
+    if (error || typeof data !== "number") {
+      console.error(
+        "[contact-form-submit] increment_rate_limit",
+        error?.message ?? "non-numeric result",
+      );
+      return null;
+    }
+    results.push({ check, count: data });
+  }
+  const exceeded = results.filter((r) => r.count > r.check.limit);
+  const pool = exceeded.length > 0 ? exceeded : results;
+  const chosen = pool.reduce(
+    (best, r) => (r.check.limit - r.count < best.check.limit - best.count ? r : best),
+    pool[0]!,
+  );
+  return {
+    limited: exceeded.length > 0,
+    headers: rateResultHeaders(chosen.count, chosen.check, exceeded.length > 0, now),
+  };
+}
+
+// Fallback: counts stored inquiries in the last hour (existing submission-limit.ts rules).
+async function submissionLimitFallback(
+  ipHashValue: string | null,
+  email: string | null,
+): Promise<RateResult> {
+  try {
+    const since = new Date(Date.now() - SUBMISSION_WINDOW_MS).toISOString();
+    const checks: Array<{ limit: number; column: "ip_hash" | "email"; value: string }> = [];
+    if (email) checks.push({ limit: SUBMISSIONS_PER_EMAIL, column: "email", value: email });
+    if (ipHashValue)
+      checks.push({ limit: SUBMISSIONS_PER_VISITOR, column: "ip_hash", value: ipHashValue });
+    if (checks.length === 0) return { limited: false, headers: defaultRateHeaders() };
+    let bestHeaders = defaultRateHeaders();
+    for (const check of checks) {
+      const base = supabaseAdmin
+        .from("inquiries")
+        .select("created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: true })
+        .limit(check.limit);
+      const query =
+        check.column === "email"
+          ? base.ilike(
+              "email",
+              check.value.replace(/[\\%_]/g, (m) => `\\${m}`),
+            )
+          : base.eq("ip_hash", check.value);
+      const { data, error } = await query;
+      if (error) {
+        console.error("[contact-form-submit] limit fallback", error.message);
+        return { limited: false, headers: bestHeaders };
+      }
+      const count = data?.length ?? 0;
+      const oldest = data?.[0];
+      const windowSeconds = SUBMISSION_WINDOW_MS / 1000;
+      if (count >= check.limit && oldest) {
+        const resetAtMs = new Date(oldest.created_at).getTime() + SUBMISSION_WINDOW_MS;
+        const headers = rateResultHeaders(
+          check.limit,
+          { key: "", windowSeconds, limit: check.limit },
+          true,
+          Date.now(),
+        );
+        headers["X-RateLimit-Reset"] = String(Math.ceil(resetAtMs / 1000));
+        headers["Retry-After"] = String(Math.max(1, Math.ceil((resetAtMs - Date.now()) / 1000)));
+        return { limited: true, headers };
+      }
+      const h = rateResultHeaders(
+        count,
+        { key: "", windowSeconds, limit: check.limit },
+        false,
+        Date.now(),
+      );
+      if (
+        Number(h["X-RateLimit-Remaining"]) <
+        Number(bestHeaders["X-RateLimit-Remaining"] ?? Infinity)
+      )
+        bestHeaders = h;
+    }
+    return { limited: false, headers: bestHeaders };
+  } catch (error) {
+    console.error("[contact-form-submit] limit fallback", error);
+    return { limited: false, headers: defaultRateHeaders() };
+  }
+}
+
+async function applyRateLimit(
+  checks: RateCheck[],
+  ipHashValue: string | null,
+  email: string | null,
+): Promise<RateResult> {
+  const viaRpc = await runRateLimitRpc(checks);
+  if (viaRpc) return viaRpc;
+  return submissionLimitFallback(ipHashValue, email);
 }
 
 async function verifyTurnstile(secret: string, token: string, ip: string | null): Promise<boolean> {
   const form = new URLSearchParams({ secret, response: token });
-  if (ip) form.set('remoteip', ip);
+  if (ip) form.set("remoteip", ip);
   try {
-    const response = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body: form });
+    const response = await fetch(TURNSTILE_VERIFY_URL, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(5000),
+    });
     const result: unknown = await response.json();
-    return isRecord(result) && result['success'] === true;
-  } catch (error) {
-    console.error('[contact-form-submit] turnstile', error);
-    return false; // fail closed
-  }
-}
-
-async function attachmentExists(key: string): Promise<boolean> {
-  const slash = key.lastIndexOf('/');
-  const { data, error } = await supabaseAdmin.storage.from(BUCKET).list(key.slice(0, slash), { search: key.slice(slash + 1), limit: 5 });
-  return !error && (data ?? []).some(object => object.name === key.slice(slash + 1));
-}
-
-function rpcArgs(input: InquirySubmission, tokenHash: string, ip: string | null) {
-  const optional = {
-    p_phone: input.phone, p_company: input.company, p_project_type: input.project_type,
-    p_solution_interest: input.solution_interest, p_budget_range: input.budget_range, p_timeline: input.timeline,
-    p_source_locale: input.source_locale, p_referral_source: input.referral_source, p_ip_hash: ip ?? undefined,
-  };
-  const present = Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined && value !== '')) as Record<keyof typeof optional, string>;
-  return { p_full_name: input.full_name, p_email: input.email, p_message: input.message, p_turnstile_token_hash: tokenHash, ...present };
-}
-
-// Simple, owner-approved limit: counts stored inquiries in the last hour. It slows casual spam;
-// it is not a defence against a determined attack (the platform has no request limiter).
-async function submissionLimit(ip: string | null, email: string): Promise<Response | null> {
-  const since = new Date(Date.now() - SUBMISSION_WINDOW_MS).toISOString();
-  const recent = (column: 'ip_hash' | 'email', value: string, limit: number) => {
-    const query = supabaseAdmin.from('inquiries').select('created_at').gte('created_at', since).order('created_at', { ascending: true }).limit(limit);
-    return column === 'email' ? query.ilike('email', value.replace(/[\\%_]/g, match => `\\${match}`)) : query.eq('ip_hash', value);
-  };
-  const checks: Array<{ limit: number; run: ReturnType<typeof recent> }> = [{ limit: SUBMISSIONS_PER_EMAIL, run: recent('email', email, SUBMISSIONS_PER_EMAIL) }];
-  if (ip) checks.push({ limit: SUBMISSIONS_PER_VISITOR, run: recent('ip_hash', ip, SUBMISSIONS_PER_VISITOR) });
-  for (const check of checks) {
-    const { data, error } = await check.run;
-    if (error) { console.error('[contact-form-submit] limit', error.message); return jsonError(500, 'Could not check the submission limit'); }
-    const oldest = data[0];
-    if (data.length >= check.limit && oldest) {
-      const resetAt = new Date(oldest.created_at).getTime() + SUBMISSION_WINDOW_MS;
-      return rateLimitResponse(check.limit, resetAt, Date.now());
+    if (!isRecord(result) || result["success"] !== true) return false;
+    const hostname = result["hostname"];
+    const allowed = (process.env["TURNSTILE_ALLOWED_HOSTNAMES"] ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (allowed.length > 0) {
+      if (typeof hostname !== "string" || !allowed.includes(hostname)) return false;
+    } else if (typeof hostname !== "string" || hostname === "") {
+      return false; // hostname must be present when no allowlist is configured
     }
+    const expectedAction = process.env["TURNSTILE_EXPECTED_ACTION"];
+    if (expectedAction) {
+      if (typeof result["action"] !== "string" || result["action"] !== expectedAction) return false;
+    }
+    if (typeof result["action"] === "string")
+      console.log("[contact-form-submit] turnstile action", result["action"]);
+    return true;
+  } catch (error) {
+    console.error("[contact-form-submit] turnstile", error);
+    return false; // fail closed on timeout / network error
   }
-  return null;
 }
 
-// Shape B: the inquiry itself.
+const EXTENSION_MIME: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  zip: "application/zip",
+};
+
+function magicMatches(mime: string, bytes: Uint8Array): boolean | null {
+  const starts = (...sig: number[]) =>
+    bytes.length >= sig.length && sig.every((b, i) => bytes[i] === b);
+  switch (mime) {
+    case "application/pdf":
+      return starts(0x25, 0x50, 0x44, 0x46); // %PDF
+    case "image/png":
+      return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/jpeg":
+      return starts(0xff, 0xd8, 0xff);
+    case "application/zip":
+      return (
+        starts(0x50, 0x4b, 0x03, 0x04) ||
+        starts(0x50, 0x4b, 0x05, 0x06) ||
+        starts(0x50, 0x4b, 0x07, 0x08)
+      );
+    case "image/webp": {
+      if (bytes.length < 12) return null;
+      const riff = bytes.subarray(0, 4),
+        webp = bytes.subarray(8, 12);
+      return (
+        riff.every((b, i) => b === [0x52, 0x49, 0x46, 0x46][i]!) &&
+        webp.every((b, i) => b === [0x57, 0x45, 0x42, 0x50][i]!)
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+// Cheap magic-byte check: fetch only the first bytes via a short-lived signed URL + Range.
+// Any failure here is non-fatal (the MIME/size checks below still run) and is logged.
+async function fetchMagicBytes(key: string): Promise<Uint8Array | null> {
+  try {
+    const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(key, 60);
+    if (error || !data?.signedUrl) return null;
+    const response = await fetch(data.signedUrl, {
+      headers: { Range: "bytes=0-15" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok || !response.body) return null;
+    const reader = response.body.getReader();
+    const { value } = await reader.read();
+    await reader.cancel().catch(() => undefined);
+    return value ?? null;
+  } catch (error) {
+    console.error(
+      "[contact-form-submit] attachment magic read",
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
+type AttachmentVerdict = { ok: true } | { ok: false; status: number; code: string };
+
+async function verifyAttachment(key: string): Promise<AttachmentVerdict> {
+  if (!PENDING_ATTACHMENT_KEY.test(key))
+    return { ok: false, status: 400, code: "attachment_invalid" };
+  if (!key.startsWith("pending/")) return { ok: false, status: 400, code: "attachment_invalid" };
+  const slash = key.lastIndexOf("/");
+  const dir = key.slice(0, slash),
+    name = key.slice(slash + 1);
+  const { data, error } = await supabaseAdmin.storage
+    .from(BUCKET)
+    .list(dir, { search: name, limit: 5 });
+  const object = !error ? (data ?? []).find((o) => o.name === name) : undefined;
+  if (!object) return { ok: false, status: 400, code: "attachment_invalid" };
+  const metadata =
+    (object as { metadata?: { size?: number; mimetype?: string } | null }).metadata ?? null;
+  if (typeof metadata?.size === "number" && metadata.size > MAX_ATTACHMENT_BYTES)
+    return { ok: false, status: 413, code: "attachment_too_large" };
+  const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  const mime = metadata?.mimetype ?? EXTENSION_MIME[ext] ?? null;
+  if (!mime || !(ATTACHMENT_MIME_TYPES as readonly string[]).includes(mime))
+    return { ok: false, status: 415, code: "attachment_unsupported_type" };
+  const magic = await fetchMagicBytes(key);
+  if (magic && magicMatches(mime, magic) === false)
+    return { ok: false, status: 415, code: "attachment_unsupported_type" };
+  return { ok: true };
+}
+
+function rpcArgs(input: InquirySubmission, tokenHash: string, ipHashValue: string | null) {
+  const optional = {
+    p_phone: input.phone,
+    p_company: input.company,
+    p_project_type: input.project_type,
+    p_solution_interest: input.solution_interest,
+    p_budget_range: input.budget_range,
+    p_timeline: input.timeline,
+    p_source_locale: input.source_locale,
+    p_referral_source: input.referral_source,
+    p_attachment_url: input.attachment_key,
+    p_ip_hash: ipHashValue ?? undefined,
+  };
+  const present = Object.fromEntries(
+    Object.entries(optional).filter(([, v]) => v !== undefined && v !== ""),
+  ) as Record<keyof typeof optional, string>;
+  return {
+    p_full_name: input.full_name,
+    p_email: input.email,
+    p_message: input.message,
+    p_turnstile_token_hash: tokenHash,
+    ...present,
+  };
+}
+
+/**
+ * Owner notification (NOTIFY_TO_EMAIL): STUB.
+ * No mail transport (SMTP/Resend/etc.) exists in this codebase yet, so this only logs
+ * the inquiry_id (no PII) and never fails the request. TODO: wire a real transport.
+ */
+async function sendNotifyEmail(inquiryId: string): Promise<void> {
+  try {
+    const to = process.env["NOTIFY_TO_EMAIL"];
+    if (!to) {
+      console.log(
+        "[contact-form-submit] notify skipped (NOTIFY_TO_EMAIL unset) inquiry",
+        inquiryId,
+      );
+      return;
+    }
+    console.log(
+      "[contact-form-submit] notify stub: transport not implemented; would email inquiry",
+      inquiryId,
+    );
+  } catch (error) {
+    console.error("[contact-form-submit] notify", error);
+  }
+}
+
+// Shape B (and Shape A): exact spec sequence — see docs/GAP_REPORT.md Wave1 §1.1 item 3.
 export async function handleContactFormSubmit(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  const cors = corsHeaders(request);
+  let rlHeaders: Record<string, string> = defaultRateHeaders();
+  const respond = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+    jsonResponse(status, body, { ...cors, ...rlHeaders, ...extra });
+  const fail = (status: number, code: string, extra: Record<string, string> = {}) =>
+    respond(status, { error: code }, extra);
+  const mergeResponse = (response: Response) =>
+    new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: { ...Object.fromEntries(response.headers.entries()), ...cors, ...rlHeaders },
+    });
+
   const read = await readJson(request);
-  if (!read.ok) return read.response;
+  if (!read.ok) return mergeResponse(read.response);
   const body = read.body;
-  if (isRecord(body) && body['action'] === 'request-upload-url') return requestUploadUrl(body);
-  // Bots that fill the hidden field get a fake success and nothing is stored.
-  if (isRecord(body) && typeof body['honeypot'] === 'string' && body['honeypot'].trim() !== '') return jsonResponse(200, { ok: true });
 
+  // Shape A: hand out a one-time upload link into attachments/pending/.
+  if (isRecord(body) && body["action"] === "request-upload-url") {
+    const filename = typeof body["filename"] === "string" ? body["filename"].trim() : "";
+    if (!filename || filename.length > 200)
+      return respond(400, { error: "validation_failed", fields: ["filename"] });
+    const mime =
+      typeof body["mime"] === "string"
+        ? body["mime"]
+        : typeof body["content_type"] === "string"
+          ? body["content_type"]
+          : null;
+    if (!mime) return respond(400, { error: "validation_failed", fields: ["content_type"] });
+    if (!(ATTACHMENT_MIME_TYPES as readonly string[]).includes(mime))
+      return fail(415, "attachment_unsupported_type");
+    const size = body["size"];
+    if (typeof size !== "number" || !Number.isInteger(size) || size <= 0)
+      return respond(400, { error: "validation_failed", fields: ["size"] });
+    if (size > ATTACHMENT_MAX_BYTES) return fail(413, "attachment_too_large");
+
+    const ipHashValue = await ipHash(request);
+    const uploadChecks: RateCheck[] = ipHashValue
+      ? [
+          { key: `rl:ip:${ipHashValue}:upload:600`, windowSeconds: 600, limit: 5 },
+          { key: `rl:ip:${ipHashValue}:upload:3600`, windowSeconds: 3600, limit: 15 },
+        ]
+      : [];
+    const rl = await applyRateLimit(uploadChecks, ipHashValue, null);
+    rlHeaders = rl.headers;
+    if (rl.limited) return fail(429, "rate_limited");
+
+    const key = `pending/${crypto.randomUUID()}/${safeAttachmentName(filename)}`;
+    // NOTE: the installed storage SDK's createSignedUploadUrl(path, options) accepts only
+    // { upsert } — there is no expiresIn parameter to cap at <=900s here (verified in SDK source).
+    const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUploadUrl(key);
+    if (error || !data) {
+      console.error("[contact-form-submit] upload url", error?.message);
+      return fail(500, "upload_url_failed");
+    }
+    return respond(200, { attachment_key: key, upload_url: data.signedUrl, token: data.token });
+  }
+
+  // (1) Parse + Zod validate. Paths only — never echo submitted values.
   const parsed = inquirySubmissionSchema.safeParse(body);
-  if (!parsed.success) return jsonResponse(400, { error: 'Invalid submission', fields: [...new Set(parsed.error.issues.map(issue => String(issue.path[0] ?? '')))] });
+  if (!parsed.success) {
+    const fields = [
+      ...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? "")).filter(Boolean)),
+    ];
+    return respond(400, { error: "validation_failed", fields });
+  }
   const input = parsed.data;
+  if (!input.turnstile_token || input.turnstile_token.trim() === "") {
+    return respond(400, { error: "validation_failed", fields: ["turnstile_token"] });
+  }
 
-  const secret = process.env['TURNSTILE_SECRET_KEY'];
-  if (!secret) return jsonError(503, 'Secure submission is not configured yet');
-  if (!(await verifyTurnstile(secret, input.turnstile_token, clientIp(request)))) return jsonError(403, 'Verification failed');
+  // (2) Honeypot: bots get a fake success; nothing stored, no Turnstile, no email.
+  if (isRecord(body) && typeof body["honeypot"] === "string" && body["honeypot"].trim() !== "")
+    return respond(200, { ok: true });
 
-  const ip = await ipHash(request);
-  const limited = await submissionLimit(ip, input.email);
-  if (limited) return limited;
+  // (3) 4-window rate limit BEFORE Turnstile. Same 429 body regardless of dimension.
+  const ipHashValue = await ipHash(request);
+  const emailSalt = process.env["IP_HASH_SALT"] ?? "";
+  const normalizedEmail = input.email.trim().toLowerCase(); // lower(btrim(email))
+  const emailHash = await sha256Hex(`email:${normalizedEmail}:${emailSalt}`);
+  const checks: RateCheck[] = [];
+  if (ipHashValue) {
+    checks.push({ key: `rl:ip:${ipHashValue}:600`, windowSeconds: 600, limit: 5 });
+    checks.push({ key: `rl:ip:${ipHashValue}:3600`, windowSeconds: 3600, limit: 15 });
+  }
+  checks.push({ key: `rl:email:${emailHash}:3600`, windowSeconds: 3600, limit: 3 });
+  checks.push({ key: `rl:email:${emailHash}:86400`, windowSeconds: 86400, limit: 10 });
+  const rl = await applyRateLimit(checks, ipHashValue, normalizedEmail);
+  rlHeaders = rl.headers;
+  if (rl.limited) return fail(429, "rate_limited");
 
-  if (input.attachment_key && !(await attachmentExists(input.attachment_key))) return jsonError(400, 'Attachment not found');
+  // (4) Turnstile siteverify (fail closed).
+  const secret = process.env["TURNSTILE_SECRET_KEY"];
+  if (!secret) return fail(503, "turnstile_not_configured");
+  if (!(await verifyTurnstile(secret, input.turnstile_token, clientIp(request))))
+    return fail(403, "turnstile_failed");
 
+  // (5) Replay: same token hash within 24h. The submit_inquiry RPC also raises 23505.
   const tokenHash = await sha256Hex(input.turnstile_token);
-  const created = await supabaseAdmin.rpc('submit_inquiry', rpcArgs(input, tokenHash, ip));
+  try {
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const replay = await supabaseAdmin
+      .from("inquiries")
+      .select("id")
+      .eq("turnstile_token_hash", tokenHash)
+      .gte("created_at", since24h)
+      .limit(1);
+    if (replay.error) {
+      console.error("[contact-form-submit] replay check", replay.error.message);
+      return fail(500, "server_error");
+    }
+    if ((replay.data?.length ?? 0) > 0) return fail(409, "duplicate_token");
+  } catch (error) {
+    console.error("[contact-form-submit] replay check", error);
+    return fail(500, "server_error");
+  }
+
+  // (6) Attachment: must be under pending/, exists, size <= 10 MB, MIME/magic allowlisted.
+  if (input.attachment_key) {
+    const verdict = await verifyAttachment(input.attachment_key);
+    if (!verdict.ok) return fail(verdict.status, verdict.code);
+  }
+
+  // (7) submit_inquiry RPC — p_attachment_url receives attachment_key directly.
+  const created = await supabaseAdmin.rpc("submit_inquiry", rpcArgs(input, tokenHash, ipHashValue));
   if (created.error || !created.data) {
-    if (created.error?.code === '23505') return jsonError(409, 'This verification was already used');
-    if (created.error?.code === '23514') return jsonError(400, 'Invalid submission');
-    console.error('[contact-form-submit] submit', created.error?.code, created.error?.message);
-    return jsonError(500, 'Could not save the inquiry');
+    if (created.error?.code === "23505") return fail(409, "duplicate_token");
+    if (created.error?.code === "23514")
+      return respond(400, { error: "validation_failed", fields: [] });
+    console.error("[contact-form-submit] submit", created.error?.code, created.error?.message);
+    return fail(500, "submit_failed");
   }
   const inquiryId = created.data;
 
+  // (8) Move pending object to <inquiry_id>/<uuid>-<sanitized>; keep pending path on failure.
   if (input.attachment_key) {
-    const finalKey = `${inquiryId}/${input.attachment_key.slice(input.attachment_key.lastIndexOf('/') + 1)}`;
+    const sanitized = safeAttachmentName(
+      input.attachment_key.slice(input.attachment_key.lastIndexOf("/") + 1),
+    );
+    const finalKey = `${inquiryId}/${crypto.randomUUID()}-${sanitized}`;
     const moved = await supabaseAdmin.storage.from(BUCKET).move(input.attachment_key, finalKey);
-    if (moved.error) console.error('[contact-form-submit] move', moved.error.message);
-    const linked = await supabaseAdmin.from('inquiries').update({ attachment_url: moved.error ? input.attachment_key : finalKey }).eq('id', inquiryId);
-    if (linked.error) console.error('[contact-form-submit] link', linked.error.message);
+    if (moved.error) console.error("[contact-form-submit] move", moved.error.message);
+    const linked = await supabaseAdmin
+      .from("inquiries")
+      .update({ attachment_url: moved.error ? input.attachment_key : finalKey })
+      .eq("id", inquiryId);
+    if (linked.error) console.error("[contact-form-submit] link", linked.error.message);
   }
 
-  const base = { page_path: '/', locale: input.source_locale ?? null };
-  const events = await supabaseAdmin.from('analytics_events').insert([
-    { ...base, event_name: 'contact_flow_submit', properties: { has_attachment: Boolean(input.attachment_key) } },
-    { ...base, event_name: 'inquiry_created', properties: { project_type: input.project_type ?? null } },
-    ...(input.referral_source ? [{ ...base, event_name: 'referral_recorded', properties: { referral_source: input.referral_source } }] : []),
+  // (9) Analytics (no PII) via the existing analytics_events insert.
+  const base = { page_path: "/", locale: input.source_locale ?? null };
+  const events = await supabaseAdmin.from("analytics_events").insert([
+    {
+      ...base,
+      event_name: "contact_flow_submit",
+      properties: { has_attachment: Boolean(input.attachment_key) },
+    },
+    {
+      ...base,
+      event_name: "inquiry_created",
+      properties: { project_type: input.project_type ?? null },
+    },
+    ...(input.referral_source
+      ? [
+          {
+            ...base,
+            event_name: "referral_recorded",
+            properties: { referral_source: input.referral_source },
+          },
+        ]
+      : []),
   ]);
-  if (events.error) console.error('[contact-form-submit] analytics', events.error.message);
+  if (events.error) console.error("[contact-form-submit] analytics", events.error.message);
 
-  // Owner notification email: not built — waits on the notification address, see roadmap.md.
-  return jsonResponse(202, { ok: true });
+  // (10) Owner notification email — best-effort stub, never fails the request.
+  await sendNotifyEmail(inquiryId);
+
+  // (11) Accepted.
+  return respond(202, { inquiry_id: inquiryId, status: "new" });
 }
