@@ -437,6 +437,7 @@ html[lang="ar"] .public-hero-title {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
@@ -445,6 +446,10 @@ html[lang="ar"] .public-hero-title {
     transparent 68%
   );
   transition: opacity 220ms ease;
+}
+.offering-card > * {
+  position: relative;
+  z-index: 1;
 }
 .offering-card.is-tilting::before,
 .offering-card:hover::before {

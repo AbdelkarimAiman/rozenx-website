@@ -15,7 +15,7 @@
 
 Spec: uploaded "Stage 3 — Supabase Schema / Auth / RLS". Edge Functions in the spec are built as server routes (this stack has no Deno edge functions); migrations live in drizzle/migrations.
 
-- [x] Lovable Cloud enabled
+- [x] Managed Cloud / Supabase backend enabled
 - [x] Migration: enums, 13 tables, helpers, triggers, RLS, revokes, storage policies, 6 RPCs, seed from Stage 2 fixtures (roles on profiles, user's choice)
 - [x] Buckets media / attachments / avatars with size and type caps
 - [ ] media and avatars must be public per the blueprint, but the workspace blocks public buckets; they are private for now — waits on the user allowing public buckets
