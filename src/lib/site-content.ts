@@ -13,6 +13,7 @@ export function localizedField(row: Localized, field: string, locale: Locale): s
       : "";
 }
 export interface Offering extends Localized {
+  id?: string;
   slug: string;
   title_en: string;
   title_ar: string;
@@ -25,6 +26,11 @@ export interface Offering extends Localized {
   is_published: boolean;
   project_type: string;
   sort_order: number;
+  icon?: string | null;
+  cta_label_en?: string | null;
+  cta_label_ar?: string | null;
+  pitch_en?: string;
+  pitch_ar?: string;
 }
 function offering(
   slug: string,
@@ -38,6 +44,7 @@ function offering(
   sort_order: number,
 ): Offering {
   return {
+    id: slug,
     slug,
     title_en,
     title_ar,
@@ -50,6 +57,11 @@ function offering(
     project_type,
     sort_order,
     is_published: true,
+    icon: null,
+    cta_label_en: null,
+    cta_label_ar: null,
+    pitch_en: summary_en,
+    pitch_ar: summary_ar,
   };
 }
 export const services: Offering[] = [
@@ -179,10 +191,11 @@ export const siteSettings = {
   },
   contact_channels: {
     official_email: "",
-    whatsapp_url: "",
-    linkedin_url: "",
-    x_url: "",
-    calendly_url: "",
+    whatsapp_number: null,
+    whatsapp_url: null,
+    linkedin_url: null,
+    x_url: null,
+    calendly_url: null,
     show_official_email: false,
     show_whatsapp: false,
     show_linkedin: false,
@@ -198,13 +211,13 @@ export const siteSettings = {
     logo_alt_ar: "روزنكس",
   },
   site_defaults: {
-    site_name: "RoZenX",
-    canonical_url: "",
-    twitter_handle: "",
+    site_name_en: "RoZenX",
+    site_name_ar: "روزنكس",
+    tagline_en: "",
+    tagline_ar: "",
     default_locale: "en",
     default_theme: "system",
-    turnstile_site_key: "",
-    response_hours: 24,
+    twitter_handle: null,
   },
   maintenance: { is_enabled: false, message_en: "We’ll be back soon.", message_ar: "سنعود قريباً." },
 };
@@ -337,8 +350,57 @@ export function contactLinks(channels = siteSettings.contact_channels) {
     ["show_x", "x_url", "X"],
     ["show_calendly", "calendly_url", "Calendly"],
   ] as const) {
-    const value = channels[url];
-    if (channels[flag] && /^https:\/\//.test(value)) result.push({ name, href: value });
+    const value =
+      url === "whatsapp_url"
+        ? (channels[url] ??
+          ((channels as { whatsapp_number?: string | null }).whatsapp_number
+            ? "https://wa.me/" +
+              ((channels as { whatsapp_number?: string | null }).whatsapp_number as string).replace(
+                /\D/g,
+                "",
+              )
+            : null))
+        : channels[url];
+    if (channels[flag] && value && /^https:\/\//.test(value)) result.push({ name, href: value });
   }
   return result;
+}
+
+function strArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+function strOr(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+/** Normalize a live DB row (services/solutions) into the Offering shape used by cards/detail. */
+export function normalizeOffering(
+  row: Record<string, unknown>,
+  kind: "service" | "solution",
+): Offering {
+  const isSolution = kind === "solution";
+  const pitchEn = strOr(row["pitch_en"]);
+  const pitchAr = strOr(row["pitch_ar"]);
+  const summaryEn = strOr(row["summary_en"], pitchEn);
+  const summaryAr = strOr(row["summary_ar"], pitchAr);
+  const slug = strOr(row["slug"]);
+  return {
+    id: strOr(row["id"], slug),
+    slug,
+    title_en: strOr(row["title_en"]),
+    title_ar: strOr(row["title_ar"]),
+    summary_en: isSolution ? pitchEn || summaryEn : summaryEn,
+    summary_ar: isSolution ? pitchAr || summaryAr : summaryAr,
+    description_en: strOr(row["description_en"], summaryEn),
+    description_ar: strOr(row["description_ar"], summaryAr),
+    highlights_en: strArray(row["highlights_en"]),
+    highlights_ar: strArray(row["highlights_ar"]),
+    is_published: row["is_published"] !== false,
+    project_type: strOr(row["project_type"], slug),
+    sort_order: typeof row["sort_order"] === "number" ? row["sort_order"] : 0,
+    icon: typeof row["icon"] === "string" ? row["icon"] : null,
+    cta_label_en: typeof row["cta_label_en"] === "string" ? row["cta_label_en"] : null,
+    cta_label_ar: typeof row["cta_label_ar"] === "string" ? row["cta_label_ar"] : null,
+    pitch_en: pitchEn || summaryEn,
+    pitch_ar: pitchAr || summaryAr,
+  };
 }

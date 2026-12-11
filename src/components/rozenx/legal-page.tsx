@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { usePreferences } from "./provider";
 import { siteSettings } from "@/lib/site-content";
+import { useSiteSettings } from "@/queries/use-site-settings";
 const outlines = {
   privacy: {
     en: [
@@ -62,7 +63,11 @@ const outlines = {
 export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
   const { locale } = usePreferences();
   const { t } = useTranslation();
-  const email = siteSettings.contact_channels.official_email;
+  const live = useSiteSettings("contact_channels");
+  const channels = (live.data ?? siteSettings.contact_channels) as {
+    official_email?: string | null;
+  };
+  const email = channels.official_email ?? siteSettings.contact_channels.official_email;
   return (
     <main id="main" tabIndex={-1} className="site-container py-20">
       <div className="mx-auto max-w-3xl">

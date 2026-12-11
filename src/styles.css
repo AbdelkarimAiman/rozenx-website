@@ -134,7 +134,7 @@
   }
   :focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 4px;
+    outline-offset: 2px;
   }
   a,
   button {
@@ -162,6 +162,12 @@
   top: 0;
   z-index: 40;
   height: 88px;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  backdrop-filter: blur(0px);
+  transition: background 180ms, backdrop-filter 180ms, border-color 180ms;
+}
+.site-header.is-scrolled {
   border-bottom: 1px solid var(--border);
   background: color-mix(in oklab, var(--background) 86%, transparent);
   backdrop-filter: blur(14px);
@@ -414,6 +420,8 @@ html[lang="ar"] .public-hero-title {
   line-height: 1.75;
 }
 .offering-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -423,13 +431,28 @@ html[lang="ar"] .public-hero-title {
   background: var(--card);
   transition:
     border-color 180ms,
-    transform 180ms,
     box-shadow 180ms;
+}
+.offering-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    380px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+    color-mix(in oklab, var(--primary) 14%, transparent),
+    transparent 68%
+  );
+  transition: opacity 220ms ease;
+}
+.offering-card.is-tilting::before,
+.offering-card:hover::before {
+  opacity: 1;
 }
 .offering-card:hover,
 .offering-card:focus-within {
   border-color: var(--primary);
-  transform: translateY(-3px);
   box-shadow: var(--hero-shadow);
 }
 .offering-list {

@@ -1,6 +1,8 @@
+import { useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Reveal } from "./reveal";
+import { m, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowDown,
@@ -31,10 +33,18 @@ import {
   solutions,
   publicOfferings,
   localizedField,
+  normalizeOffering,
   visibleSection,
   copy,
   type Offering,
 } from "@/lib/site-content";
+import { useServices } from "@/queries/use-services";
+import { useSolutions } from "@/queries/use-solutions";
+import { useProcessSteps } from "@/queries/use-process";
+import { useFaqs } from "@/queries/use-faqs";
+import { usePortfolio } from "@/queries/use-portfolio";
+import { useSectionsVisibility } from "@/queries/use-sections-visibility";
+import { useSiteSettings } from "@/queries/use-site-settings";
 const icons = [LayoutDashboard, Rocket, Users, Languages, Workflow, Fingerprint];
 export function OfferingCard({
   row,
@@ -45,14 +55,61 @@ export function OfferingCard({
   kind: "service" | "solution";
   index?: number;
 }) {
-  const { locale } = usePreferences();
+  const { locale, reduced } = usePreferences();
+  const osReduced = useReducedMotion();
+  const disableMotion = reduced || Boolean(osReduced);
   const c = copy[locale];
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 50, sy: 50, active: false });
   const Icon =
     kind === "service"
       ? ([Code2, Workflow, ChartNoAxesCombined][index % 3] ?? Code2)
       : (icons[index % 6] ?? LayoutDashboard);
+
+  const onPointerMove = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const ry = disableMotion ? 0 : Number(((nx - 0.5) * 12).toFixed(2));
+    const rx = disableMotion ? 0 : Number(((0.5 - ny) * 10).toFixed(2));
+    setTilt({
+      rx,
+      ry,
+      sx: Math.round(nx * 100),
+      sy: Math.round(ny * 100),
+      active: true,
+    });
+  };
+
+  const onPointerLeave = () => {
+    if (!tilt.active) return;
+    setTilt((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
+  };
+
   return (
-    <article className={`offering-card ${kind === "solution" ? "solution-card" : ""}`}>
+    <m.article
+      className={`offering-card ${kind === "solution" ? "solution-card" : ""}${tilt.active ? " is-tilting" : ""}`}
+      onPointerMove={onPointerMove}
+      onMouseMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      onMouseLeave={onPointerLeave}
+      animate={
+        disableMotion
+          ? { rotateX: 0, rotateY: 0, scale: 1 }
+          : {
+              transformPerspective: 900,
+              rotateX: tilt.rx,
+              rotateY: tilt.ry,
+              scale: tilt.active ? 1.015 : 1,
+            }
+      }
+      transition={{ type: "spring", stiffness: 280, damping: 22 }}
+      style={{
+        transformStyle: "preserve-3d",
+        ["--spotlight-x" as string]: `${tilt.sx}%`,
+        ["--spotlight-y" as string]: `${tilt.sy}%`,
+      }}
+    >
       <div className="flex items-center justify-between">
         <span className="offering-icon">
           <Icon className="size-5" />
@@ -63,11 +120,11 @@ export function OfferingCard({
         {localizedField(row, "title", locale)}
       </h3>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {localizedField(row, "summary", locale)}
+        {localizedField(row, "summary", locale) || localizedField(row, "pitch", locale)}
       </p>
       {kind === "service" && (
         <ul className="offering-list">
-          {(locale === "ar" ? row.highlights_ar : row.highlights_en).map((h) => (
+          {(locale === "ar" ? row.highlights_ar : row.highlights_en)?.map((h) => (
             <li key={h}>
               <Check className="size-4 shrink-0 text-primary" />
               {h}
@@ -77,7 +134,7 @@ export function OfferingCard({
       )}
       {kind === "solution" && (
         <div className="mt-5 flex flex-wrap gap-2">
-          {(locale === "ar" ? row.highlights_ar : row.highlights_en).map((h) => (
+          {(locale === "ar" ? row.highlights_ar : row.highlights_en)?.map((h) => (
             <span key={h} className="highlight-tag">
               {h}
             </span>
@@ -92,7 +149,7 @@ export function OfferingCard({
         {kind === "service" ? c.learn : c.request}
         <ArrowUpRight className="size-4 rtl:rotate-180" />
       </Link>
-    </article>
+    </m.article>
   );
 }
 function SectionHeading({ number, title, sub }: { number: string; title: string; sub?: string }) {
@@ -114,10 +171,57 @@ export function PublicHome({
   const { t } = useTranslation();
   const { locale } = usePreferences();
   const c = copy[locale];
-  const hero = siteSettings.hero;
+  const heroSettingsQ = useSiteSettings("hero");
+  const hero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
+  const servicesQ = useServices();
+  const solutionsQ = useSolutions();
+  const processQ = useProcessSteps();
+  const faqsQ = useFaqs();
+  const portfolioQ = usePortfolio();
+  const visibilityQ = useSectionsVisibility();
+  const liveVisibility: Record<string, boolean> | undefined =
+    visibilityQ.data && visibilityQ.data.length > 0
+      ? Object.fromEntries(
+          (visibilityQ.data as { section_id: string; is_visible: boolean }[]).map((r) => [
+            r.section_id,
+            r.is_visible,
+          ]),
+        )
+      : undefined;
+  const isVisible = (id: string) =>
+    liveVisibility ? liveVisibility[id] !== false : visibleSection(id);
+  const liveServices: Offering[] =
+    servicesQ.data != null
+      ? (servicesQ.data as Record<string, unknown>[]).map((r) => normalizeOffering(r, "service"))
+      : publicOfferings(services);
+  const liveSolutions: Offering[] =
+    solutionsQ.data != null
+      ? (solutionsQ.data as Record<string, unknown>[]).map((r) => normalizeOffering(r, "solution"))
+      : publicOfferings(solutions);
+  const liveProcess =
+    processQ.data && processQ.data.length > 0
+      ? (processQ.data as Record<string, unknown>[]).map((r) => ({
+          title: localizedField(r, "title", locale),
+          description: localizedField(r, "description", locale),
+          step_number: typeof r["step_number"] === "number" ? (r["step_number"] as number) : null,
+        }))
+      : c.steps.map((title, i) => ({
+          title,
+          description: c.stepText[i] ?? "",
+          step_number: i + 1,
+        }));
+  const liveFaqs =
+    faqsQ.data && faqsQ.data.length > 0
+      ? (faqsQ.data as Record<string, unknown>[]).map((r) => [
+          localizedField(r, "question", locale),
+          localizedField(r, "answer", locale),
+        ])
+      : c.faq;
+  const livePortfolio =
+    portfolioQ.data != null ? (portfolioQ.data as Record<string, unknown>[]) : [];
   return (
     <main id="main" tabIndex={-1}>
-      {visibleSection("hero") && (
+      {isVisible("hero") && (
         <section id="hero" className="public-hero">
           <img
             className="hero-photo"
@@ -156,44 +260,44 @@ export function PublicHome({
           </div>
         </section>
       )}
-      {visibleSection("services") && (
+      {isVisible("services") && (
         <section id="services" className="section-band">
           <Reveal className="site-container">
             <SectionHeading number="01" title={t("services")} sub={c.servicesIntro} />
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {publicOfferings(services).map((row, i) => (
+              {liveServices.map((row, i) => (
                 <OfferingCard key={row.slug} row={row} index={i} kind="service" />
               ))}
             </div>
           </Reveal>
         </section>
       )}
-      {visibleSection("solutions") && (
+      {isVisible("solutions") && (
         <section id="solutions" className="section-band solutions-band">
           <Reveal className="site-container">
             <SectionHeading number="02" title={c.solutionsTitle} sub={c.solutionsIntro} />
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {publicOfferings(solutions).map((row, i) => (
+              {liveSolutions.map((row, i) => (
                 <OfferingCard key={row.slug} row={row} index={i} kind="solution" />
               ))}
             </div>
           </Reveal>
         </section>
       )}
-      {visibleSection("process") && (
+      {isVisible("process") && (
         <section id="process" className="section-band">
           <Reveal className="site-container">
             <SectionHeading number="03" title={c.processTitle} />
             <ol className="process-grid">
-              {c.steps.map((step, i) => (
-                <li key={step} className="process-step">
+              {liveProcess.map((step, i) => (
+                <li key={step.title + i} className="process-step">
                   <div className="step-top">
                     <span className="step-number">0{i + 1}</span>
                     <span className="step-rule" />
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold">{step}</h3>
+                  <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {c.stepText[i]}
+                    {step.description}
                   </p>
                 </li>
               ))}
@@ -201,31 +305,68 @@ export function PublicHome({
           </Reveal>
         </section>
       )}
-      {visibleSection("portfolio") && (
+      {isVisible("portfolio") && (
         <section id="portfolio" className="section-band">
           <Reveal className="site-container">
             <SectionHeading number="04" title={c.portfolioTitle} />
-            <div className="portfolio-empty">
-              <span className="offering-icon mb-5">
-                <FolderOpen className="size-5" />
-              </span>
-              <p>{c.portfolioEmpty}</p>
-              <Button variant="outline" asChild className="mt-6">
-                <Link to="/" hash="contact">
-                  {t("getInTouch")}
-                  <ArrowUpRight className="rtl:rotate-180" />
-                </Link>
-              </Button>
-            </div>
+            {livePortfolio.length > 0 ? (
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {livePortfolio.map((item, i) => (
+                  <article className="offering-card" key={String(item["id"] ?? item["slug"] ?? i)}>
+                    {typeof item["cover_image_url"] === "string" && item["cover_image_url"] ? (
+                      <img
+                        src={item["cover_image_url"] as string}
+                        alt={localizedField(item, "title", locale)}
+                        loading="lazy"
+                        className="mb-5 aspect-video w-full rounded-lg object-cover"
+                      />
+                    ) : null}
+                    <h3 className="text-lg font-semibold leading-snug">
+                      {localizedField(item, "title", locale)}
+                    </h3>
+                    {localizedField(item, "client", locale) ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {localizedField(item, "client", locale)}
+                      </p>
+                    ) : null}
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {localizedField(item, "summary", locale)}
+                    </p>
+                    {Array.isArray(item["tags"]) && (item["tags"] as string[]).length > 0 ? (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {(item["tags"] as string[]).map((tag) => (
+                          <span key={tag} className="highlight-tag">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="portfolio-empty">
+                <span className="offering-icon mb-5">
+                  <FolderOpen className="size-5" />
+                </span>
+                <p>{c.portfolioEmpty}</p>
+                <Button variant="outline" asChild className="mt-6">
+                  <Link to="/" hash="contact">
+                    {t("getInTouch")}
+                    <ArrowUpRight className="rtl:rotate-180" />
+                  </Link>
+                </Button>
+              </div>
+            )}
           </Reveal>
         </section>
       )}
-      {visibleSection("faq") && (
+      {isVisible("faq") && (
         <section id="faq" className="section-band">
           <Reveal className="site-container grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
             <SectionHeading number="05" title={c.faqTitle} />
             <Accordion type="single" collapsible>
-              {c.faq.map(([q, a], i) => (
+              {liveFaqs.map(([q, a], i) => (
                 <AccordionItem key={i} value={String(i)}>
                   <AccordionTrigger className="text-start text-base">{q}</AccordionTrigger>
                   <AccordionContent className="leading-relaxed text-muted-foreground">
@@ -237,7 +378,7 @@ export function PublicHome({
           </Reveal>
         </section>
       )}
-      {visibleSection("contact") && (
+      {isVisible("contact") && (
         <section id="contact" className="section-band contact-band">
           <div className="site-container grid gap-12 lg:grid-cols-[.75fr_1.25fr]">
             <div>

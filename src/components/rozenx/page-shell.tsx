@@ -2,20 +2,27 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { buildSeoHead } from "@/lib/seo";
+
 export function pageHead(
   title: string,
-  description = "RoZenX — human multidisciplinary operational excellence.",
+  description = "RoZenX — Human-led multidisciplinary operational excellence.",
+  opts?: {
+    path?: string;
+    pageKey?: string;
+    type?: "website" | "article" | "object";
+    jsonLd?: unknown[];
+  },
 ) {
-  return {
-    meta: [
-      { title: `${title} | RoZenX` },
-      { name: "description", content: description },
-      { property: "og:title", content: `${title} | RoZenX` },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  };
+  const path = opts?.path ?? "/";
+  return buildSeoHead({
+    pageKey: opts?.pageKey ?? "home",
+    path,
+    title,
+    description,
+    type: opts?.type ?? "website",
+    jsonLd: opts?.jsonLd ?? [],
+  });
 }
 export function PageShell({ kind }: { kind: string }) {
   const { t } = useTranslation();

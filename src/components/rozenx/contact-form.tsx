@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ShieldCheck, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,23 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { usePreferences } from "./provider";
-import { solutions, localizedField, contactLinks } from "@/lib/site-content";
-import { validateContact, type ContactErrors } from "@/lib/contact-validation";
+import { solutions, localizedField, contactLinks, siteSettings } from "@/lib/site-content";
+import type { ContactErrors } from "@/lib/contact-validation";
+import { env } from "@/config/env";
+import { useSiteSettings } from "@/queries/use-site-settings";
+import { useSolutions } from "@/queries/use-solutions";
+import {
+  inquirySubmissionSchema,
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_MIME_TYPES,
+} from "@/lib/inquiry-schema";
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: { sitekey: string; callback: (t: string) => void }) => string;
+    };
+  }
+}
 const labels = {
   en: {
     full_name: "Full name",
@@ -85,25 +100,123 @@ export function ContactForm({
   const [solution, setSolution] = useState(solutionInterest);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<ContactErrors>({});
-  const [status, setStatus] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [attachmentKey, setAttachmentKey] = useState("");
+  const channelsQ = useSiteSettings("contact_channels");
+  const solutionsQ = useSolutions();
+  const turnstileRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     setProject(projectType);
     setSolution(solutionInterest);
   }, [projectType, solutionInterest]);
-  function submit(e: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!env.turnstileSiteKey || !turnstileRef.current) return;
+    const render = () => {
+      if (window.turnstile && turnstileRef.current) {
+        window.turnstile.render(turnstileRef.current, {
+          sitekey: env.turnstileSiteKey,
+          callback: (t: string) => setTurnstileToken(t),
+        });
+      }
+    };
+    if (window.turnstile) render();
+    else {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      s.async = true;
+      s.onload = render;
+      document.head.appendChild(s);
+    }
+  }, []);
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const result = validateContact({
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const payload = {
       full_name: String(data.get("full_name") ?? ""),
       email: String(data.get("email") ?? ""),
+      phone: String(data.get("phone") ?? "") || undefined,
+      company: String(data.get("company") ?? "") || undefined,
+      project_type: project || undefined,
+      solution_interest: solution && solution !== "none" ? solution : undefined,
+      budget_range: String(data.get("budget_range") ?? "") || undefined,
+      timeline: String(data.get("timeline") ?? "") || undefined,
+      referral_source: String(data.get("referral_source") ?? "") || undefined,
       message: String(data.get("message") ?? ""),
-      consent,
-    });
-    setErrors(result);
-    setStatus(Object.keys(result).length === 0);
-    if (Object.keys(result).length) {
-      const field = Object.keys(result)[0];
-      if (field) document.getElementById(`contact-${field}`)?.focus();
+      source_locale: locale,
+      attachment_key: attachmentKey || undefined,
+      turnstile_token: turnstileToken,
+      honeypot: String(data.get("honeypot") ?? ""),
+    };
+    const parsed = inquirySubmissionSchema.safeParse(payload);
+    if (!parsed.success) {
+      const errs: ContactErrors = {};
+      for (const issue of parsed.error.issues) {
+        const k = String(issue.path[0] ?? "");
+        if (k === "full_name" || k === "email" || k === "message") {
+          errs[k as keyof ContactErrors] = k;
+        }
+      }
+      setErrors(errs);
+      if (!consent) setErrors((p) => ({ ...p, consent: "consent" }));
+      return;
+    }
+    if (!consent) {
+      setErrors({ consent: "consent" });
+      return;
+    }
+    setStatus("sending");
+    setServerError(null);
+    try {
+      const res = await fetch("/api/public/contact-form-submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 202) {
+        setStatus("success");
+        form.reset();
+        setAttachmentKey("");
+        return;
+      }
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.status === 429) {
+        setServerError(
+          locale === "ar"
+            ? "طلبات كثيرة جداً. يرجى المحاولة لاحقاً."
+            : "Too many requests. Please try again later.",
+        );
+      } else if (res.status === 403) {
+        setServerError(
+          locale === "ar"
+            ? "فشل التحقق الأمني. يرجى المحاولة مرة أخرى."
+            : "Verification failed. Please try again.",
+        );
+      } else if (res.status === 409) {
+        setServerError(
+          locale === "ar" ? "تم رصد إرسال مكرر لنفس الطلب." : "Duplicate submission detected.",
+        );
+      } else if (res.status === 400) {
+        setServerError(
+          locale === "ar"
+            ? "يرجى التحقق من حقول النموذج والمحاولة مرة أخرى."
+            : "Please check the form fields and try again.",
+        );
+      } else {
+        setServerError(
+          body.error ?? (locale === "ar" ? "تعذر إرسال الطلب." : "Submission failed."),
+        );
+      }
+      setStatus("error");
+    } catch {
+      setServerError(
+        locale === "ar"
+          ? "خطأ في الاتصال بالشبكة. يرجى المحاولة مرة أخرى."
+          : "Network error. Please try again.",
+      );
+      setStatus("error");
     }
   }
   const types = [
@@ -206,11 +319,13 @@ export function ContactForm({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">{l.none}</SelectItem>
-              {solutions.map((row) => (
-                <SelectItem key={row.slug} value={row.slug}>
-                  {localizedField(row, "title", locale)}
-                </SelectItem>
-              ))}
+              {(solutionsQ.data && solutionsQ.data.length > 0 ? solutionsQ.data : solutions).map(
+                (row) => (
+                  <SelectItem key={row.slug} value={row.slug}>
+                    {localizedField(row as unknown as Record<string, unknown>, "title", locale)}
+                  </SelectItem>
+                ),
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -254,6 +369,61 @@ export function ContactForm({
           </p>
         )}
       </div>
+      <div ref={turnstileRef} className="my-4" aria-label={l.verify} />
+      <div className="form-field">
+        <Label htmlFor="contact-attachment">
+          {l.attachment_url}{" "}
+          <span className="ms-2 font-normal text-muted-foreground">({l.optional})</span>
+        </Label>
+        <Input
+          id="contact-attachment"
+          type="file"
+          accept={ATTACHMENT_MIME_TYPES.join(",")}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > ATTACHMENT_MAX_BYTES) {
+              setServerError(
+                locale === "ar"
+                  ? "حجم المرفق يتجاوز الحد المسموح (10 ميغابايت)."
+                  : "Attachment too large (max 10 MB).",
+              );
+              return;
+            }
+            if (!(ATTACHMENT_MIME_TYPES as readonly string[]).includes(file.type)) {
+              setServerError(
+                locale === "ar" ? "صيغة الملف غير مدعومة." : "Unsupported attachment file type.",
+              );
+              return;
+            }
+            const res = await fetch("/api/public/contact-form-submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "request-upload-url",
+                filename: file.name,
+                content_type: file.type,
+                size: file.size,
+              }),
+            });
+            if (!res.ok) {
+              setServerError(locale === "ar" ? "فشل رفع المرفق." : "Attachment upload failed.");
+              return;
+            }
+            const data = (await res.json()) as { attachment_key: string; upload_url: string };
+            const put = await fetch(data.upload_url, {
+              method: "PUT",
+              body: file,
+              headers: { "Content-Type": file.type },
+            });
+            if (!put.ok) {
+              setServerError(locale === "ar" ? "فشل رفع المرفق." : "Attachment upload failed.");
+              return;
+            }
+            setAttachmentKey(data.attachment_key);
+          }}
+        />
+      </div>
       <input type="hidden" name="source_locale" value={locale} />
       <input
         type="text"
@@ -263,13 +433,15 @@ export function ContactForm({
         autoComplete="off"
         className="honeypot"
       />
-      <div className="my-6 flex items-center gap-3 border-y py-4 text-sm text-muted-foreground">
-        <ShieldCheck className="size-5 text-primary" />
-        <div>
-          <p>{l.verify}</p>
-          <p className="mt-1 text-xs">{l.verification}</p>
+      {!env.turnstileSiteKey && (
+        <div className="my-6 flex items-center gap-3 border-y py-4 text-sm text-muted-foreground">
+          <ShieldCheck className="size-5 text-primary" />
+          <div>
+            <p>{l.verify}</p>
+            <p className="mt-1 text-xs">{l.verification}</p>
+          </div>
         </div>
-      </div>
+      )}
       <div className="flex items-start gap-3">
         <Checkbox
           id="contact-consent"
@@ -290,24 +462,37 @@ export function ContactForm({
           {l.consentError}
         </p>
       )}
-      <Button type="submit" className="mt-7">
+      <Button type="submit" className="mt-7" disabled={status === "sending"}>
         {l.send}
         <ArrowUpRight className="rtl:rotate-180" />
       </Button>
-      {status && (
-        <p role="status" className="mt-4 text-sm text-muted-foreground">
-          {l.unavailable}
-        </p>
-      )}
-      {contactLinks().length > 0 && (
-        <div className="mt-6 flex flex-wrap gap-5">
-          {contactLinks().map((link) => (
-            <a key={link.href} href={link.href} className="text-sm text-primary underline">
-              {link.name}
-            </a>
-          ))}
-        </div>
-      )}
+      <div aria-live="polite">
+        {status === "success" && (
+          <p role="status" className="mt-4 text-sm text-green-600">
+            {locale === "ar"
+              ? "تم إرسال استفسارك بنجاح."
+              : "Your inquiry was submitted successfully."}
+          </p>
+        )}
+        {status === "error" && serverError && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {serverError}
+          </p>
+        )}
+      </div>
+      {(() => {
+        const live = channelsQ.data as typeof siteSettings.contact_channels | undefined;
+        const links = contactLinks(live ?? siteSettings.contact_channels);
+        return links.length > 0 ? (
+          <div className="mt-6 flex flex-wrap gap-5">
+            {links.map((link) => (
+              <a key={link.href} href={link.href} className="text-sm text-primary underline">
+                {link.name}
+              </a>
+            ))}
+          </div>
+        ) : null;
+      })()}
     </form>
   );
 }

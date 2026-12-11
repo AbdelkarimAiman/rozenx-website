@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="rx-bg" x1="0" y1="0" x2="1200" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1438" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#5B3DF5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#7C5CFF" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="rx-plane-1" x1="480" y1="80" x2="1120" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C5CFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#3B2399" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="rx-plane-2" x1="620" y1="160" x2="1040" y2="740" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="rx-glow" cx="76%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.42"/>
+      <stop offset="65%" stop-color="#6D28D9" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#1E1B4B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#rx-bg)"/>
+  <circle cx="912" cy="304" r="360" fill="url(#rx-glow)"/>
+  <polygon points="620,70 1110,190 980,690 500,530" fill="url(#rx-plane-1)" stroke="#A78BFA" stroke-opacity="0.28" stroke-width="1.5"/>
+  <polygon points="730,150 1160,310 1010,760 610,610" fill="url(#rx-plane-2)" stroke="#C4B5FD" stroke-opacity="0.24" stroke-width="1.5"/>
+  <polygon points="820,40 1180,140 1090,480 740,360" fill="none" stroke="#DDD6FE" stroke-opacity="0.22" stroke-width="1"/>
+  <line x1="620" y1="70" x2="730" y2="150" stroke="#C4B5FD" stroke-opacity="0.3" stroke-width="1"/>
+  <line x1="1110" y1="190" x2="1160" y2="310" stroke="#C4B5FD" stroke-opacity="0.25" stroke-width="1"/>
+</svg>

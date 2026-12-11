@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RozenxProvider } from "@/components/rozenx/provider";
 import { Header, Footer } from "@/components/rozenx/shell";
+import { PublicGuard } from "@/components/rozenx/maintenance";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useTranslation } from "react-i18next";
@@ -87,12 +88,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "RoZenX — Official Website" },
-      { name: "description", content: "RoZenX — human multidisciplinary operational excellence." },
+      {
+        name: "description",
+        content: "RoZenX — Human-led multidisciplinary operational excellence.",
+      },
       { name: "author", content: "RoZenX" },
       { property: "og:title", content: "RoZenX — Official Website" },
       {
         property: "og:description",
-        content: "RoZenX — human multidisciplinary operational excellence.",
+        content: "RoZenX — Human-led multidisciplinary operational excellence.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -104,6 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
+    scripts: [{ src: "/theme-init.js" }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -115,7 +120,6 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script src="/theme-init.js" />
         <HeadContent />
       </head>
       <body>
@@ -135,9 +139,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
         <Header />
-        <Outlet />
-        {!admin && <Footer />}
-        <Toaster />
+        {!admin ? (
+          <PublicGuard admin={false}>
+            <Outlet />
+          </PublicGuard>
+        ) : (
+          <Outlet />
+        )}
+        {!admin && <Footer />} <Toaster />
       </RozenxProvider>
     </QueryClientProvider>
   );

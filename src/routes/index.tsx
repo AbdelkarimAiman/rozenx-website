@@ -3,17 +3,37 @@ import { z } from "zod";
 import { PublicHome } from "@/components/rozenx/public-home";
 import { pageHead } from "@/components/rozenx/page-shell";
 import { siteSettings } from "@/lib/site-content";
+import { loadSeoContext, buildSeoHead, organizationJsonLd, faqJsonLd } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   validateSearch: z.object({
     project_type: z.string().optional(),
     solution_interest: z.string().optional(),
   }),
-  head: () => ({
-    ...pageHead(
-      "Digital studio for ambitious teams",
-      "High-craft digital execution for startups, SMEs, entrepreneurs, and ambitious individuals — from strategy to secure, production-ready delivery.",
-    ),
-    links: [{ rel: "preload", as: "image", href: siteSettings.hero.image_url }],
+  loader: async () => {
+    const seo = await loadSeoContext("home", true);
+    const head = buildSeoHead({
+      pageKey: "home",
+      path: "/",
+      title: "Digital studio for ambitious teams",
+      description:
+        "High-craft digital execution for startups, SMEs, entrepreneurs, and ambitious individuals — from strategy to secure, production-ready delivery.",
+      seoRow: seo.seoRow,
+      settings: seo.settings,
+      jsonLd: [organizationJsonLd(seo.settings), ...(seo.faqs.length ? [faqJsonLd(seo.faqs)] : [])],
+    });
+    return { head };
+  },
+  head: ({ loaderData }) => ({
+    ...(loaderData?.head ??
+      pageHead(
+        "Digital studio for ambitious teams",
+        "High-craft digital execution for startups, SMEs, entrepreneurs, and ambitious individuals — from strategy to secure, production-ready delivery.",
+        { path: "/" },
+      )),
+    links: [
+      ...(((loaderData?.head?.links as { rel: string }[]) ?? []) as never[]),
+      { rel: "preload", as: "image", href: siteSettings.hero.image_url },
+    ] as never,
   }),
   component: Index,
 });

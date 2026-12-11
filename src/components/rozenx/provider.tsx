@@ -1,6 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { I18nextProvider } from "react-i18next";
-import { MotionConfig } from "framer-motion";
+import { LazyMotion, domAnimation, MotionConfig } from "framer-motion";
 import { createI18n } from "@/lib/i18n";
 import { resolveTheme, resolveLocale, type Theme, type Locale } from "@/lib/preferences";
 const Preferences = createContext({
@@ -12,28 +20,39 @@ const Preferences = createContext({
   setReduced: (_: boolean) => {},
 });
 export const usePreferences = () => useContext(Preferences);
+function safeGet(key: string): string | null {
+  try {
+    return typeof window === "undefined" ? null : localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function RozenxProvider({ children }: { children: ReactNode }) {
-  const i18n = useMemo(createI18n, []);
   const [theme, updateTheme] = useState<Theme>("system");
   const [locale, updateLocale] = useState<Locale>("en");
-  const [reduced, updateReduced] = useState(false);
+  const [reduced, updateReduced] = useState<boolean>(false);
   const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let storedTheme: string | null = null;
-    let storedLocale: string | null = null;
-    let storedReduced = false;
-    try {
-      storedTheme = localStorage.getItem("rozenx-theme");
-      storedLocale = localStorage.getItem("rozenx-locale");
-      storedReduced = localStorage.getItem("rozenx-reduced-motion") === "true";
-    } catch {
-      // storage unavailable (privacy mode) — fall through to defaults
-    }
-    updateTheme(resolveTheme(storedTheme));
-    updateLocale(resolveLocale(storedLocale, navigator.language));
+  const i18n = useMemo(() => createI18n("en"), []);
+
+  useIsomorphicLayoutEffect(() => {
+    const storedTheme = resolveTheme(safeGet("rozenx-theme"));
+    const storedLocale = resolveLocale(
+      safeGet("rozenx-locale"),
+      typeof navigator !== "undefined" ? navigator.language : "en",
+    );
+    const storedReduced = safeGet("rozenx-reduced-motion") === "true";
+    updateTheme(storedTheme);
+    updateLocale(storedLocale);
     updateReduced(storedReduced);
+    if (storedLocale !== i18n.language) {
+      void i18n.changeLanguage(storedLocale);
+    }
+    document.documentElement.lang = storedLocale;
+    document.documentElement.dir = storedLocale === "ar" ? "rtl" : "ltr";
     setReady(true);
-  }, []);
+  }, [i18n]);
   useEffect(() => {
     if (!ready) return;
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -83,7 +102,9 @@ export function RozenxProvider({ children }: { children: ReactNode }) {
       }}
     >
       <I18nextProvider i18n={i18n}>
-        <MotionConfig reducedMotion={reduced ? "always" : "user"}>{children}</MotionConfig>
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion={reduced ? "always" : "user"}>{children}</MotionConfig>
+        </LazyMotion>
       </I18nextProvider>
     </Preferences.Provider>
   );

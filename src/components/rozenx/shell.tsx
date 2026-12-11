@@ -13,6 +13,9 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { usePreferences } from "./provider";
+import { useNavLinks } from "@/queries/use-nav-links";
+import { useSectionsVisibility } from "@/queries/use-sections-visibility";
+import { useState, useEffect } from "react";
 import type { Theme } from "@/lib/preferences";
 import { copy, navLinks, visibleSection } from "@/lib/site-content";
 export function Brand() {
@@ -24,25 +27,101 @@ export function Brand() {
   );
 }
 const nav = ["services", "solutions", "process", "portfolio", "faq"] as const;
+type NormalizedNavItem = {
+  key: string;
+  href: string;
+  label: string;
+};
+
+function resolveNavItem(
+  link: Record<string, unknown>,
+  locale: string,
+  t: (k: never) => string,
+): NormalizedNavItem {
+  const rawHref = typeof link["href"] === "string" ? link["href"].trim() : "";
+  const rawKey = typeof link["key"] === "string" ? link["key"].trim() : "";
+  const derivedKey = rawKey || rawHref.replace(/^\/?#/, "").replace(/^\//, "") || "home";
+  const href = rawHref || `/#${derivedKey}`;
+  const ar = link["label_ar"];
+  const en = link["label_en"];
+  const fallback = t(derivedKey as never);
+  const label =
+    locale === "ar" && typeof ar === "string" && ar.trim()
+      ? ar
+      : typeof en === "string" && en.trim()
+        ? en
+        : fallback !== derivedKey
+          ? fallback
+          : derivedKey;
+  return { key: derivedKey, href, label };
+}
+
+function renderNavLink(item: NormalizedNavItem, className = "nav-link") {
+  if (item.key === "privacy" || item.href === "/privacy" || item.href === "/#privacy") {
+    return (
+      <Link className={className} to="/privacy">
+        {item.label}
+      </Link>
+    );
+  }
+  if (item.key === "terms" || item.href === "/terms" || item.href === "/#terms") {
+    return (
+      <Link className={className} to="/terms">
+        {item.label}
+      </Link>
+    );
+  }
+  if (item.href.startsWith("/") && !item.href.startsWith("/#")) {
+    return (
+      <a className={className} href={item.href}>
+        {item.label}
+      </a>
+    );
+  }
+  return (
+    <Link className={className} to="/" hash={item.href.replace(/^\/?#/, "")}>
+      {item.label}
+    </Link>
+  );
+}
 export function Header() {
   const { t } = useTranslation();
   const { theme, setTheme, locale, setLocale } = usePreferences();
+  const headerNavQ = useNavLinks("header");
+  const liveHeader =
+    headerNavQ.data && headerNavQ.data.length > 0
+      ? (headerNavQ.data as Record<string, unknown>[])
+          .filter((l) => l["is_visible"] !== false)
+          .sort(
+            (a, b) =>
+              (typeof a["sort_order"] === "number" ? a["sort_order"] : 0) -
+              (typeof b["sort_order"] === "number" ? b["sort_order"] : 0),
+          )
+      : null;
+  const headerItems: NormalizedNavItem[] = liveHeader
+    ? liveHeader.map((link) => resolveNavItem(link, locale, t))
+    : nav.map((key) => ({ key: key as string, href: `/#${key}`, label: t(key) }));
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   return (
     <>
       <a href="#main" className="skip-link">
         {t("skip")}
       </a>
-      <header className="site-header">
+      <header className={scrolled ? "site-header is-scrolled" : "site-header"}>
         <div className="site-container flex h-full items-center justify-between gap-4">
           <Link to="/" aria-label="RoZenX">
             <Brand />
           </Link>
           <nav aria-label={t("navigation")} className="hidden items-center gap-7 xl:flex">
-            {nav.map((key) => (
-              <Link key={key} to="/" hash={key} className="nav-link">
-                {t(key)}
-              </Link>
+            {headerItems.map((item) => (
+              <span key={item.key + item.href}>{renderNavLink(item)}</span>
             ))}
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
@@ -100,11 +179,14 @@ export function Header() {
               <SheetContent side={locale === "ar" ? "left" : "right"} aria-describedby={undefined}>
                 <SheetTitle>{t("navigation")}</SheetTitle>
                 <nav className="mt-8 flex flex-col gap-4">
-                  {[...nav, "contact"].map((key) => (
-                    <SheetClose key={key} asChild>
-                      <Link to="/" hash={key} className="nav-link">
-                        {t(key)}
-                      </Link>
+                  {[
+                    ...headerItems,
+                    ...(headerItems.some((i) => i.key === "contact" || i.href === "/#contact")
+                      ? []
+                      : [{ key: "contact", href: "/#contact", label: t("contact") }]),
+                  ].map((item) => (
+                    <SheetClose key={item.key + item.href} asChild>
+                      {renderNavLink(item)}
                     </SheetClose>
                   ))}
                 </nav>
@@ -120,37 +202,66 @@ export function Footer() {
   const { t } = useTranslation();
   const { reduced, setReduced, locale } = usePreferences();
   const c = copy[locale];
-  const visible = navLinks
-    .filter((link) => link.is_visible)
+  const sectionsQ = useSectionsVisibility();
+  const liveVisibility =
+    sectionsQ.data && sectionsQ.data.length > 0
+      ? Object.fromEntries(
+          (sectionsQ.data as { section_id: string; is_visible: boolean }[]).map((r) => [
+            r.section_id,
+            r.is_visible,
+          ]),
+        )
+      : null;
+  const footerVisible = liveVisibility
+    ? liveVisibility["footer"] !== false
+    : visibleSection("footer");
+  const navQ = useNavLinks("footer");
+  const liveNav = navQ.data && navQ.data.length > 0 ? navQ.data : null;
+  const footerItems: NormalizedNavItem[] = (
+    liveNav
+      ? liveNav.filter((link) => link.is_visible !== false)
+      : navLinks.filter((link) => link.is_visible)
+  )
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((link) => link.key);
-  const sectionKeys = visible.filter((key) => key !== "privacy" && key !== "terms");
-  const half = Math.ceil(sectionKeys.length / 2);
-  const column = (title: string, keys: string[]) => (
+    .map((link) => resolveNavItem(link as unknown as Record<string, unknown>, locale, t));
+  const legalItems = footerItems.filter(
+    (item) =>
+      item.href === "/privacy" ||
+      item.href === "/terms" ||
+      item.key === "privacy" ||
+      item.key === "terms",
+  );
+  const sectionItems = footerItems.filter(
+    (item) =>
+      item.href !== "/privacy" &&
+      item.href !== "/terms" &&
+      item.key !== "privacy" &&
+      item.key !== "terms",
+  );
+  const half = Math.ceil(sectionItems.length / 2);
+  const column = (title: string, items: NormalizedNavItem[]) => (
     <div className="min-w-0">
       <h2 className="footer-heading">{title}</h2>
       <ul className="mt-3 flex flex-col">
-        {keys.map((key) => (
-          <li key={key}>
-            {key === "privacy" ? (
-              <Link className="nav-link" to="/privacy">
-                {t(key)}
-              </Link>
-            ) : key === "terms" ? (
-              <Link className="nav-link" to="/terms">
-                {t(key)}
-              </Link>
-            ) : (
-              <Link className="nav-link" to="/" hash={key}>
-                {t(key)}
-              </Link>
-            )}
-          </li>
+        {items.map((item) => (
+          <li key={item.key + item.href}>{renderNavLink(item)}</li>
         ))}
       </ul>
     </div>
   );
-  if (!visibleSection("footer")) return null;
+  if (!footerVisible) {
+    return (
+      <footer id="footer" className="footer-band">
+        <div className="site-container">
+          <div className="footer-bottom">
+            <p>
+              © {new Date().getFullYear()} RoZenX. {t("rights")}
+            </p>
+          </div>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer id="footer" className="footer-band">
       <div className="site-container">
@@ -169,12 +280,9 @@ export function Footer() {
               </Link>
             </Button>
           </div>
-          {column(t("navigation"), sectionKeys.slice(0, half))}
-          {column(c.company, sectionKeys.slice(half))}
-          {column(
-            c.legal,
-            visible.filter((key) => key === "privacy" || key === "terms"),
-          )}
+          {column(t("navigation"), sectionItems.slice(0, half))}
+          {column(c.company || (locale === "ar" ? "الشركة" : "Company"), sectionItems.slice(half))}
+          {column(c.legal || (locale === "ar" ? "قانوني" : "Legal"), legalItems)}
         </div>
         <div className="footer-bottom">
           <p>

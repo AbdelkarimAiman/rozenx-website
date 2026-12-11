@@ -9,13 +9,36 @@ import {
   solutions,
   publicOfferings,
   localizedField,
+  normalizeOffering,
   copy,
   type Offering,
 } from "@/lib/site-content";
+import { useServices } from "@/queries/use-services";
+import { useSolutions } from "@/queries/use-solutions";
 export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "solution" }) {
   const { locale } = usePreferences();
   const { t } = useTranslation();
   const c = copy[locale];
+  const servicesQ = useServices();
+  const solutionsQ = useSolutions();
+  const liveExplore: Offering[] =
+    kind === "service"
+      ? servicesQ.data != null
+        ? (servicesQ.data as Record<string, unknown>[]).map((r) => normalizeOffering(r, "service"))
+        : publicOfferings(services)
+      : solutionsQ.data != null
+        ? (solutionsQ.data as Record<string, unknown>[]).map((r) =>
+            normalizeOffering(r, "solution"),
+          )
+        : publicOfferings(solutions);
+  const ctaLabel =
+    localizedField(row as never, "cta_label", locale) ||
+    (kind === "solution" ? c.request : locale === "ar" ? "ابدأ مشروعك" : "Start a project");
+  const summaryText =
+    kind === "solution"
+      ? localizedField(row as never, "pitch", locale) ||
+        localizedField(row as never, "summary", locale)
+      : localizedField(row as never, "summary", locale);
   return (
     <main id="main" tabIndex={-1}>
       <div className="detail-heading">
@@ -35,7 +58,7 @@ export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "so
           <p className="section-label">RoZenX / {t(kind)}</p>
           <h1 className="detail-title">{localizedField(row, "title", locale)}</h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            {localizedField(row, "summary", locale)}
+            {summaryText}
           </p>
           <Button asChild className="mt-8">
             <Link
@@ -46,11 +69,7 @@ export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "so
                 ...(kind === "solution" ? { solution_interest: row.slug } : {}),
               }}
             >
-              {kind === "solution"
-                ? c.request
-                : locale === "ar"
-                  ? "ابدأ مشروعك"
-                  : "Start a project"}
+              {ctaLabel}
               <ArrowUpRight className="rtl:rotate-180" />
             </Link>
           </Button>
@@ -80,8 +99,8 @@ export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "so
             {locale === "ar" ? "استكشف المزيد" : "Explore more"}
           </h2>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {publicOfferings(kind === "service" ? services : solutions)
-              .filter((item) => item.slug !== row.slug)
+            {liveExplore
+              .filter((item) => item.slug !== row.slug && item.is_published !== false)
               .slice(0, 3)
               .map((item, i) => (
                 <OfferingCard key={item.slug} row={item} kind={kind} index={i} />

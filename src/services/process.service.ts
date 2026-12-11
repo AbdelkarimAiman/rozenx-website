@@ -1,0 +1,12 @@
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/config/env";
+
+export async function fetchProcessSteps() {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from("process_steps")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
