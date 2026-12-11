@@ -586,11 +586,13 @@ html[lang="ar"] .public-hero-title {
   background: var(--background);
 }
 .contact-monogram {
-  font-size: 160px;
+  font-size: clamp(96px, 24vw, 160px);
   font-weight: 800;
   color: var(--primary);
   font-family: var(--font-sans);
   line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
 }
 .contact-monogram span {
   color: var(--signal);
@@ -666,6 +668,12 @@ html[lang="ar"] .footer-heading {
   .public-hero-title {
     font-size: 56px;
     max-width: 650px;
+  }
+}
+@media (max-width: 640px) {
+  .process-grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 24px;
   }
 }
 @media (max-width: 767px) {

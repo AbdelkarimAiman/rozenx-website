@@ -90,14 +90,17 @@ const labels = {
 export function ContactForm({
   projectType = "",
   solutionInterest = "",
+  message: initialMessage = "",
 }: {
   projectType?: string;
   solutionInterest?: string;
+  message?: string;
 }) {
   const { locale } = usePreferences();
   const l = labels[locale];
   const [project, setProject] = useState(projectType);
   const [solution, setSolution] = useState(solutionInterest);
+  const [message, setMessage] = useState(initialMessage);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
@@ -107,10 +110,25 @@ export function ContactForm({
   const channelsQ = useSiteSettings("contact_channels");
   const solutionsQ = useSolutions();
   const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const lastAppliedRef = useRef("");
   useEffect(() => {
     setProject(projectType);
     setSolution(solutionInterest);
   }, [projectType, solutionInterest]);
+  useEffect(() => {
+    if (!initialMessage) return;
+    if (initialMessage === lastAppliedRef.current) return;
+    setMessage((prev) => {
+      if (prev.includes(initialMessage)) {
+        lastAppliedRef.current = initialMessage;
+        return prev;
+      }
+      const next = prev ? `${prev}\n${initialMessage}` : initialMessage;
+      const capped = next.slice(0, 5000);
+      lastAppliedRef.current = initialMessage;
+      return capped;
+    });
+  }, [initialMessage]);
   useEffect(() => {
     if (!env.turnstileSiteKey || !turnstileRef.current) return;
     const render = () => {
@@ -360,6 +378,8 @@ export function ContactForm({
           name="message"
           rows={5}
           maxLength={5000}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
           aria-invalid={Boolean(errors.message)}
           aria-describedby={errors.message ? "error-message" : undefined}
         />

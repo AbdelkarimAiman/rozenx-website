@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, lazy, Suspense, Component, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Reveal } from "./reveal";
@@ -27,6 +27,23 @@ import {
 } from "@/components/ui/accordion";
 import { usePreferences } from "./provider";
 import { ContactForm } from "./contact-form";
+class SolutionBuilderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    if (this.state.failed) {
+      return (
+        <div className="h-40 rounded-xl bg-muted flex items-center justify-center text-sm text-muted-foreground">
+          Failed to load builder.
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+const SolutionBuilder = lazy(() => import("./solution-builder"));
 import {
   siteSettings,
   services,
@@ -170,6 +187,9 @@ export function PublicHome({
 }) {
   const { t } = useTranslation();
   const { locale } = usePreferences();
+  const [builderMsg, setBuilderMsg] = useState("");
+  const [builderSolution, setBuilderSolution] = useState("");
+  const [builderProject, setBuilderProject] = useState("");
   const c = copy[locale];
   const heroSettingsQ = useSiteSettings("hero");
   const hero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
@@ -281,6 +301,19 @@ export function PublicHome({
                 <OfferingCard key={row.slug} row={row} index={i} kind="solution" />
               ))}
             </div>
+            <div className="mt-10">
+              <SolutionBuilderBoundary>
+                <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}>
+                  <SolutionBuilder
+                    onBuild={(s) => {
+                      setBuilderProject(s.projectType);
+                      setBuilderSolution(s.solutionInterest);
+                      setBuilderMsg(s.message);
+                    }}
+                  />
+                </Suspense>
+              </SolutionBuilderBoundary>
+            </div>
           </Reveal>
         </section>
       )}
@@ -389,8 +422,9 @@ export function PublicHome({
             </div>
             <div className="contact-card">
               <ContactForm
-                {...(projectType ? { projectType } : {})}
-                {...(solutionInterest ? { solutionInterest } : {})}
+                projectType={(builderProject || projectType) ?? ""}
+                solutionInterest={(builderSolution || solutionInterest) ?? ""}
+                message={builderMsg}
               />
             </div>
           </div>
