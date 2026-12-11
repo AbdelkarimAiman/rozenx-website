@@ -1,5 +1,6 @@
 import type { Locale } from "./preferences";
 import heroAsset from "@/assets/rozenx-studio.webp.asset.json";
+import { resolveSolutionProjectType } from "./builder-handoff";
 export interface Localized {
   [key: string]: unknown;
 }
@@ -395,7 +396,9 @@ export function normalizeOffering(
     highlights_en: strArray(row["highlights_en"]),
     highlights_ar: strArray(row["highlights_ar"]),
     is_published: row["is_published"] !== false,
-    project_type: strOr(row["project_type"], slug),
+    project_type: isSolution
+      ? resolveSolutionProjectType(slug, strOr(row["project_type"]))
+      : strOr(row["project_type"], slug),
     sort_order: typeof row["sort_order"] === "number" ? row["sort_order"] : 0,
     icon: typeof row["icon"] === "string" ? row["icon"] : null,
     cta_label_en: typeof row["cta_label_en"] === "string" ? row["cta_label_en"] : null,

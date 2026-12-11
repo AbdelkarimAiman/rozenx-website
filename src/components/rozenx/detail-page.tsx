@@ -15,6 +15,7 @@ import {
 } from "@/lib/site-content";
 import { useServices } from "@/queries/use-services";
 import { useSolutions } from "@/queries/use-solutions";
+import { resolveSolutionProjectType } from "@/lib/builder-handoff";
 export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "solution" }) {
   const { locale } = usePreferences();
   const { t } = useTranslation();
@@ -65,7 +66,10 @@ export function DetailPage({ row, kind }: { row: Offering; kind: "service" | "so
               to="/"
               hash="contact"
               search={{
-                project_type: row.project_type,
+                project_type:
+                  kind === "solution"
+                    ? resolveSolutionProjectType(row.slug, row.project_type)
+                    : row.project_type,
                 ...(kind === "solution" ? { solution_interest: row.slug } : {}),
               }}
             >

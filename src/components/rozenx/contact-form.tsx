@@ -19,6 +19,7 @@ import type { ContactErrors } from "@/lib/contact-validation";
 import { env } from "@/config/env";
 import { useSiteSettings } from "@/queries/use-site-settings";
 import { useSolutions } from "@/queries/use-solutions";
+import { mergeBuilderSummary } from "@/lib/builder-handoff";
 import {
   inquirySubmissionSchema,
   ATTACHMENT_MAX_BYTES,
@@ -119,14 +120,8 @@ export function ContactForm({
     if (!initialMessage) return;
     if (initialMessage === lastAppliedRef.current) return;
     setMessage((prev) => {
-      if (prev.includes(initialMessage)) {
-        lastAppliedRef.current = initialMessage;
-        return prev;
-      }
-      const next = prev ? `${prev}\n${initialMessage}` : initialMessage;
-      const capped = next.slice(0, 5000);
       lastAppliedRef.current = initialMessage;
-      return capped;
+      return mergeBuilderSummary(prev, initialMessage);
     });
   }, [initialMessage]);
   useEffect(() => {
