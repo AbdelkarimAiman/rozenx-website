@@ -1,8 +1,17 @@
-import { useState, type MouseEvent, lazy, Suspense, Component, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Reveal } from "./reveal";
-import { m, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowDown,
@@ -27,6 +36,7 @@ import {
 } from "@/components/ui/accordion";
 import { usePreferences } from "./provider";
 import { ContactForm } from "./contact-form";
+import { HeroBackground } from "./hero-background";
 class SolutionBuilderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError() {
@@ -74,7 +84,21 @@ export function OfferingCard({
 }) {
   const { locale, reduced } = usePreferences();
   const osReduced = useReducedMotion();
-  const disableMotion = reduced || Boolean(osReduced);
+  const [coarsePointer, setCoarsePointer] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(pointer: coarse)");
+    const update = () => setCoarsePointer(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const disableMotion = reduced || Boolean(osReduced) || coarsePointer;
   const c = copy[locale];
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 50, sy: 50, active: false });
   const Icon =
@@ -82,34 +106,34 @@ export function OfferingCard({
       ? ([Code2, Workflow, ChartNoAxesCombined][index % 3] ?? Code2)
       : (icons[index % 6] ?? LayoutDashboard);
 
-  const onPointerMove = (e: MouseEvent<HTMLElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    // No tilt state, spotlight vars, or .is-tilting when motion is disabled
+    // (reduced motion or coarse pointer). Hard early return.
+    if (disableMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
-    const ry = disableMotion ? 0 : Number(((nx - 0.5) * 12).toFixed(2));
-    const rx = disableMotion ? 0 : Number(((0.5 - ny) * 10).toFixed(2));
     setTilt({
-      rx,
-      ry,
+      rx: Number(((0.5 - ny) * 10).toFixed(2)),
+      ry: Number(((nx - 0.5) * 12).toFixed(2)),
       sx: Math.round(nx * 100),
       sy: Math.round(ny * 100),
       active: true,
     });
   };
 
-  const onPointerLeave = () => {
+  const resetTilt = () => {
     if (!tilt.active) return;
     setTilt((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
   };
 
   return (
     <m.article
-      className={`offering-card ${kind === "solution" ? "solution-card" : ""}${tilt.active ? " is-tilting" : ""}`}
+      className={`offering-card ${kind === "solution" ? "solution-card" : ""}${tilt.active && !disableMotion ? " is-tilting" : ""}`}
       onPointerMove={onPointerMove}
-      onMouseMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
-      onMouseLeave={onPointerLeave}
+      onPointerLeave={resetTilt}
+      onPointerCancel={resetTilt}
       animate={
         disableMotion
           ? { rotateX: 0, rotateY: 0, scale: 1 }
@@ -123,17 +147,27 @@ export function OfferingCard({
       transition={{ type: "spring", stiffness: 280, damping: 22 }}
       style={{
         transformStyle: "preserve-3d",
-        ["--spotlight-x" as string]: `${tilt.sx}%`,
-        ["--spotlight-y" as string]: `${tilt.sy}%`,
+        ...(disableMotion
+          ? {}
+          : {
+              ["--spotlight-x" as string]: `${tilt.sx}%`,
+              ["--spotlight-y" as string]: `${tilt.sy}%`,
+            }),
       }}
     >
       <div className="flex items-center justify-between">
-        <span className="offering-icon">
+        <span
+          className="offering-icon"
+          style={disableMotion ? undefined : { transform: "translateZ(28px)" }}
+        >
           <Icon className="size-5" />
         </span>
         {kind === "solution" && <span className="concept-label">{c.concept}</span>}
       </div>
-      <h3 className="mt-7 text-xl font-semibold leading-snug">
+      <h3
+        className="mt-7 text-xl font-semibold leading-snug"
+        style={disableMotion ? undefined : { transform: "translateZ(18px)" }}
+      >
         {localizedField(row, "title", locale)}
       </h3>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -162,6 +196,7 @@ export function OfferingCard({
         to={kind === "service" ? "/services/$slug" : "/solutions/$slug"}
         params={{ slug: row.slug }}
         className="card-link"
+        style={disableMotion ? undefined : { transform: "translateZ(12px)" }}
       >
         {kind === "service" ? c.learn : c.request}
         <ArrowUpRight className="size-4 rtl:rotate-180" />
@@ -186,7 +221,7 @@ export function PublicHome({
   solutionInterest?: string;
 }) {
   const { t } = useTranslation();
-  const { locale } = usePreferences();
+  const { locale, reduced } = usePreferences();
   const [builderMsg, setBuilderMsg] = useState("");
   const [builderSolution, setBuilderSolution] = useState("");
   const [builderProject, setBuilderProject] = useState("");
@@ -239,16 +274,46 @@ export function PublicHome({
       : c.faq;
   const livePortfolio =
     portfolioQ.data != null ? (portfolioQ.data as Record<string, unknown>[]) : [];
+  const heroRef = useRef<HTMLElement>(null);
+  const heroOsReduced = useReducedMotion();
+  const heroProgress = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  }).scrollYProgress;
+  const heroY = useTransform(heroProgress, [0, 1], [0, 56]);
+  const heroRotateX = useTransform(heroProgress, [0, 1], [0, 5]);
+  const heroRotateYUp = useTransform(heroProgress, [0, 1], [0, -8]);
+  const heroRotateYDown = useTransform(heroProgress, [0, 1], [0, 8]);
+  const heroScale = useTransform(heroProgress, [0, 1], [1, 1.045]);
+  const heroDecorOpacity = useTransform(heroProgress, [0, 1], [1, 0.35]);
+  const heroDisableMotion = reduced || Boolean(heroOsReduced);
+  const heroLayerStyle = heroDisableMotion
+    ? undefined
+    : {
+        y: heroY,
+        rotateX: heroRotateX,
+        rotateY: locale === "ar" ? heroRotateYDown : heroRotateYUp,
+        scale: heroScale,
+        opacity: heroDecorOpacity,
+        transformPerspective: 1000,
+      };
   return (
     <main id="main" tabIndex={-1}>
       {isVisible("hero") && (
-        <section id="hero" className="public-hero">
+        <section id="hero" className="public-hero" ref={heroRef}>
           <img
             className="hero-photo"
             src={hero.image_url}
             alt={localizedField(hero, "image_alt", locale)}
             fetchPriority="high"
           />
+          <m.div
+            className="hero-decor-layer"
+            {...(heroLayerStyle ? { style: heroLayerStyle } : {})}
+            aria-hidden="true"
+          >
+            <HeroBackground progress={heroDisableMotion ? undefined : heroProgress} />
+          </m.div>
           <div className="hero-photo-overlay" />
           <div className="site-container public-hero-inner">
             <p className="section-label flex items-center gap-2">

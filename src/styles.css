@@ -331,6 +331,9 @@ html[data-reduced-motion="true"] *::after {
   overflow: hidden;
   background: var(--hero-surface);
 }
+/* Stacking inside the isolated hero context: photo (-2) < decor/canvas (-1)
+   < veil (0) < content (1). Canvas stays under the veil but above the photo;
+   at <=767px the canvas is not mounted at all (HeroBackground gate). */
 .hero-photo {
   position: absolute;
   inset: 0;
@@ -343,13 +346,44 @@ html[data-reduced-motion="true"] *::after {
 .hero-photo-overlay {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   background: linear-gradient(
     90deg,
     var(--hero-veil) 0%,
     var(--hero-veil) 25%,
     var(--hero-veil-clear) 80%
   );
+}
+.hero-decor-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.hero-gl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.hero-gl-canvas.is-ready {
+  opacity: 1;
+}
+html[data-reduced-motion="true"] .hero-gl-canvas {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-gl-canvas {
+    display: none;
+  }
+  .hero-decor-layer {
+    will-change: auto;
+  }
 }
 :root {
   --hero-veil: oklch(0.98 0.006 285 / 96%);
@@ -372,6 +406,8 @@ html[dir="rtl"] .hero-photo-overlay {
   transform: scaleX(-1);
 }
 .public-hero-inner {
+  position: relative;
+  z-index: 1;
   padding-block: 86px 44px;
 }
 .public-hero-title {
@@ -421,7 +457,6 @@ html[lang="ar"] .public-hero-title {
 }
 .offering-card {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -433,11 +468,17 @@ html[lang="ar"] .public-hero-title {
     border-color 180ms,
     box-shadow 180ms;
 }
+.offering-card .offering-icon,
+.offering-card h3,
+.offering-card .card-link {
+  transform-style: preserve-3d;
+}
 .offering-card::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
+  border-radius: inherit;
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
@@ -451,9 +492,21 @@ html[lang="ar"] .public-hero-title {
   position: relative;
   z-index: 1;
 }
-.offering-card.is-tilting::before,
-.offering-card:hover::before {
+.offering-card.is-tilting::before {
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .offering-card:hover::before {
+    opacity: 1;
+  }
+}
+html[data-reduced-motion="true"] .offering-card:hover::before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .offering-card:hover::before {
+    opacity: 0;
+  }
 }
 .offering-card:hover,
 .offering-card:focus-within {
