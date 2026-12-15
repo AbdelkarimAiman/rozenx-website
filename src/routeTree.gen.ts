@@ -10,14 +10,31 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AdminSplatRouteImport } from './routes/admin.$'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
+import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminProfileRouteImport } from './routes/admin.profile'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ApiAdminInviteUserRouteImport } from './routes/api/admin-invite-user'
 import { Route as ApiCsvExportLeadsRouteImport } from './routes/api/csv-export-leads'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
+import { Route as AdminContentFaqRouteImport } from './routes/admin.content.faq'
+import { Route as AdminContentHeroRouteImport } from './routes/admin.content.hero'
+import { Route as AdminContentNavigationRouteImport } from './routes/admin.content.navigation'
+import { Route as AdminContentPortfolioRouteImport } from './routes/admin.content.portfolio'
+import { Route as AdminContentProcessRouteImport } from './routes/admin.content.process'
+import { Route as AdminContentSectionsRouteImport } from './routes/admin.content.sections'
+import { Route as AdminContentSeoRouteImport } from './routes/admin.content.seo'
+import { Route as AdminContentServicesRouteImport } from './routes/admin.content.services'
+import { Route as AdminContentSolutionsRouteImport } from './routes/admin.content.solutions'
+import { Route as AdminLeadsIdRouteImport } from './routes/admin.leads.$id'
 import { Route as ApiPublicAuditLogWriterRouteImport } from './routes/api/public/audit-log-writer'
 import { Route as ApiPublicContactFormSubmitRouteImport } from './routes/api/public/contact-form-submit'
 
@@ -26,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/admin.lazy').then((d) => d.Route))
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -36,16 +58,50 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSplatRoute = AdminSplatRouteImport.update({
-  id: '/admin/$',
-  path: '/admin/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.index.lazy').then((d) => d.Route))
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.analytics.lazy').then((d) => d.Route),
+)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.audit.lazy').then((d) => d.Route))
+const AdminLeadsRoute = AdminLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.leads.lazy').then((d) => d.Route))
 const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin/login',
-  path: '/admin/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.login.lazy').then((d) => d.Route))
+const AdminProfileRoute = AdminProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.profile.lazy').then((d) => d.Route))
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.settings.lazy').then((d) => d.Route),
+)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() => import('./routes/admin.users.lazy').then((d) => d.Route))
 const ApiAdminInviteUserRoute = ApiAdminInviteUserRouteImport.update({
   id: '/api/admin-invite-user',
   path: '/api/admin-invite-user',
@@ -66,6 +122,76 @@ const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
   path: '/solutions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminContentFaqRoute = AdminContentFaqRouteImport.update({
+  id: '/content/faq',
+  path: '/content/faq',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.faq.lazy').then((d) => d.Route),
+)
+const AdminContentHeroRoute = AdminContentHeroRouteImport.update({
+  id: '/content/hero',
+  path: '/content/hero',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.hero.lazy').then((d) => d.Route),
+)
+const AdminContentNavigationRoute = AdminContentNavigationRouteImport.update({
+  id: '/content/navigation',
+  path: '/content/navigation',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.navigation.lazy').then((d) => d.Route),
+)
+const AdminContentPortfolioRoute = AdminContentPortfolioRouteImport.update({
+  id: '/content/portfolio',
+  path: '/content/portfolio',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.portfolio.lazy').then((d) => d.Route),
+)
+const AdminContentProcessRoute = AdminContentProcessRouteImport.update({
+  id: '/content/process',
+  path: '/content/process',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.process.lazy').then((d) => d.Route),
+)
+const AdminContentSectionsRoute = AdminContentSectionsRouteImport.update({
+  id: '/content/sections',
+  path: '/content/sections',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.sections.lazy').then((d) => d.Route),
+)
+const AdminContentSeoRoute = AdminContentSeoRouteImport.update({
+  id: '/content/seo',
+  path: '/content/seo',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.seo.lazy').then((d) => d.Route),
+)
+const AdminContentServicesRoute = AdminContentServicesRouteImport.update({
+  id: '/content/services',
+  path: '/content/services',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.services.lazy').then((d) => d.Route),
+)
+const AdminContentSolutionsRoute = AdminContentSolutionsRouteImport.update({
+  id: '/content/solutions',
+  path: '/content/solutions',
+  getParentRoute: () => AdminRoute,
+} as any).lazy(() =>
+  import('./routes/admin.content.solutions.lazy').then((d) => d.Route),
+)
+const AdminLeadsIdRoute = AdminLeadsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminLeadsRoute,
+} as any).lazy(() =>
+  import('./routes/admin.leads.$id.lazy').then((d) => d.Route),
+)
 const ApiPublicAuditLogWriterRoute = ApiPublicAuditLogWriterRouteImport.update({
   id: '/api/public/audit-log-writer',
   path: '/api/public/audit-log-writer',
@@ -80,14 +206,31 @@ const ApiPublicContactFormSubmitRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/admin/$': typeof AdminSplatRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
   '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/content/faq': typeof AdminContentFaqRoute
+  '/admin/content/hero': typeof AdminContentHeroRoute
+  '/admin/content/navigation': typeof AdminContentNavigationRoute
+  '/admin/content/portfolio': typeof AdminContentPortfolioRoute
+  '/admin/content/process': typeof AdminContentProcessRoute
+  '/admin/content/sections': typeof AdminContentSectionsRoute
+  '/admin/content/seo': typeof AdminContentSeoRoute
+  '/admin/content/services': typeof AdminContentServicesRoute
+  '/admin/content/solutions': typeof AdminContentSolutionsRoute
+  '/admin/leads/$id': typeof AdminLeadsIdRoute
   '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
   '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
@@ -95,26 +238,59 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/admin/$': typeof AdminSplatRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
   '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/content/faq': typeof AdminContentFaqRoute
+  '/admin/content/hero': typeof AdminContentHeroRoute
+  '/admin/content/navigation': typeof AdminContentNavigationRoute
+  '/admin/content/portfolio': typeof AdminContentPortfolioRoute
+  '/admin/content/process': typeof AdminContentProcessRoute
+  '/admin/content/sections': typeof AdminContentSectionsRoute
+  '/admin/content/seo': typeof AdminContentSeoRoute
+  '/admin/content/services': typeof AdminContentServicesRoute
+  '/admin/content/solutions': typeof AdminContentSolutionsRoute
+  '/admin/leads/$id': typeof AdminLeadsIdRoute
   '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
   '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/admin/$': typeof AdminSplatRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/api/admin-invite-user': typeof ApiAdminInviteUserRoute
   '/api/csv-export-leads': typeof ApiCsvExportLeadsRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/content/faq': typeof AdminContentFaqRoute
+  '/admin/content/hero': typeof AdminContentHeroRoute
+  '/admin/content/navigation': typeof AdminContentNavigationRoute
+  '/admin/content/portfolio': typeof AdminContentPortfolioRoute
+  '/admin/content/process': typeof AdminContentProcessRoute
+  '/admin/content/sections': typeof AdminContentSectionsRoute
+  '/admin/content/seo': typeof AdminContentSeoRoute
+  '/admin/content/services': typeof AdminContentServicesRoute
+  '/admin/content/solutions': typeof AdminContentSolutionsRoute
+  '/admin/leads/$id': typeof AdminLeadsIdRoute
   '/api/public/audit-log-writer': typeof ApiPublicAuditLogWriterRoute
   '/api/public/contact-form-submit': typeof ApiPublicContactFormSubmitRoute
 }
@@ -122,14 +298,31 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/privacy'
     | '/terms'
-    | '/admin/$'
+    | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/leads'
     | '/admin/login'
+    | '/admin/profile'
+    | '/admin/settings'
+    | '/admin/users'
     | '/api/admin-invite-user'
     | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/admin/'
+    | '/admin/content/faq'
+    | '/admin/content/hero'
+    | '/admin/content/navigation'
+    | '/admin/content/portfolio'
+    | '/admin/content/process'
+    | '/admin/content/sections'
+    | '/admin/content/seo'
+    | '/admin/content/services'
+    | '/admin/content/solutions'
+    | '/admin/leads/$id'
     | '/api/public/audit-log-writer'
     | '/api/public/contact-form-submit'
   fileRoutesByTo: FileRoutesByTo
@@ -137,35 +330,67 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/terms'
-    | '/admin/$'
+    | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/leads'
     | '/admin/login'
+    | '/admin/profile'
+    | '/admin/settings'
+    | '/admin/users'
     | '/api/admin-invite-user'
     | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/admin'
+    | '/admin/content/faq'
+    | '/admin/content/hero'
+    | '/admin/content/navigation'
+    | '/admin/content/portfolio'
+    | '/admin/content/process'
+    | '/admin/content/sections'
+    | '/admin/content/seo'
+    | '/admin/content/services'
+    | '/admin/content/solutions'
+    | '/admin/leads/$id'
     | '/api/public/audit-log-writer'
     | '/api/public/contact-form-submit'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/privacy'
     | '/terms'
-    | '/admin/$'
+    | '/admin/analytics'
+    | '/admin/audit'
+    | '/admin/leads'
     | '/admin/login'
+    | '/admin/profile'
+    | '/admin/settings'
+    | '/admin/users'
     | '/api/admin-invite-user'
     | '/api/csv-export-leads'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/admin/'
+    | '/admin/content/faq'
+    | '/admin/content/hero'
+    | '/admin/content/navigation'
+    | '/admin/content/portfolio'
+    | '/admin/content/process'
+    | '/admin/content/sections'
+    | '/admin/content/seo'
+    | '/admin/content/services'
+    | '/admin/content/solutions'
+    | '/admin/leads/$id'
     | '/api/public/audit-log-writer'
     | '/api/public/contact-form-submit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
-  AdminSplatRoute: typeof AdminSplatRoute
-  AdminLoginRoute: typeof AdminLoginRoute
   ApiAdminInviteUserRoute: typeof ApiAdminInviteUserRoute
   ApiCsvExportLeadsRoute: typeof ApiCsvExportLeadsRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
@@ -183,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -197,19 +429,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/$': {
-      id: '/admin/$'
-      path: '/admin/$'
-      fullPath: '/admin/$'
-      preLoaderRoute: typeof AdminSplatRouteImport
-      parentRoute: typeof rootRouteImport
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leads': {
+      id: '/admin/leads'
+      path: '/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/login': {
       id: '/admin/login'
-      path: '/admin/login'
+      path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminLoginRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/profile': {
+      id: '/admin/profile'
+      path: '/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AdminProfileRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/admin-invite-user': {
       id: '/api/admin-invite-user'
@@ -239,6 +513,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SolutionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/content/faq': {
+      id: '/admin/content/faq'
+      path: '/content/faq'
+      fullPath: '/admin/content/faq'
+      preLoaderRoute: typeof AdminContentFaqRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/hero': {
+      id: '/admin/content/hero'
+      path: '/content/hero'
+      fullPath: '/admin/content/hero'
+      preLoaderRoute: typeof AdminContentHeroRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/navigation': {
+      id: '/admin/content/navigation'
+      path: '/content/navigation'
+      fullPath: '/admin/content/navigation'
+      preLoaderRoute: typeof AdminContentNavigationRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/portfolio': {
+      id: '/admin/content/portfolio'
+      path: '/content/portfolio'
+      fullPath: '/admin/content/portfolio'
+      preLoaderRoute: typeof AdminContentPortfolioRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/process': {
+      id: '/admin/content/process'
+      path: '/content/process'
+      fullPath: '/admin/content/process'
+      preLoaderRoute: typeof AdminContentProcessRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/sections': {
+      id: '/admin/content/sections'
+      path: '/content/sections'
+      fullPath: '/admin/content/sections'
+      preLoaderRoute: typeof AdminContentSectionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/seo': {
+      id: '/admin/content/seo'
+      path: '/content/seo'
+      fullPath: '/admin/content/seo'
+      preLoaderRoute: typeof AdminContentSeoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/services': {
+      id: '/admin/content/services'
+      path: '/content/services'
+      fullPath: '/admin/content/services'
+      preLoaderRoute: typeof AdminContentServicesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content/solutions': {
+      id: '/admin/content/solutions'
+      path: '/content/solutions'
+      fullPath: '/admin/content/solutions'
+      preLoaderRoute: typeof AdminContentSolutionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leads/$id': {
+      id: '/admin/leads/$id'
+      path: '/$id'
+      fullPath: '/admin/leads/$id'
+      preLoaderRoute: typeof AdminLeadsIdRouteImport
+      parentRoute: typeof AdminLeadsRoute
+    }
     '/api/public/audit-log-writer': {
       id: '/api/public/audit-log-writer'
       path: '/api/public/audit-log-writer'
@@ -256,12 +600,65 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminLeadsRouteChildren {
+  AdminLeadsIdRoute: typeof AdminLeadsIdRoute
+}
+
+const AdminLeadsRouteChildren: AdminLeadsRouteChildren = {
+  AdminLeadsIdRoute: AdminLeadsIdRoute,
+}
+
+const AdminLeadsRouteWithChildren = AdminLeadsRoute._addFileChildren(
+  AdminLeadsRouteChildren,
+)
+
+interface AdminRouteChildren {
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminLeadsRoute: typeof AdminLeadsRouteWithChildren
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminProfileRoute: typeof AdminProfileRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminContentFaqRoute: typeof AdminContentFaqRoute
+  AdminContentHeroRoute: typeof AdminContentHeroRoute
+  AdminContentNavigationRoute: typeof AdminContentNavigationRoute
+  AdminContentPortfolioRoute: typeof AdminContentPortfolioRoute
+  AdminContentProcessRoute: typeof AdminContentProcessRoute
+  AdminContentSectionsRoute: typeof AdminContentSectionsRoute
+  AdminContentSeoRoute: typeof AdminContentSeoRoute
+  AdminContentServicesRoute: typeof AdminContentServicesRoute
+  AdminContentSolutionsRoute: typeof AdminContentSolutionsRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminAuditRoute: AdminAuditRoute,
+  AdminLeadsRoute: AdminLeadsRouteWithChildren,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminProfileRoute: AdminProfileRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminContentFaqRoute: AdminContentFaqRoute,
+  AdminContentHeroRoute: AdminContentHeroRoute,
+  AdminContentNavigationRoute: AdminContentNavigationRoute,
+  AdminContentPortfolioRoute: AdminContentPortfolioRoute,
+  AdminContentProcessRoute: AdminContentProcessRoute,
+  AdminContentSectionsRoute: AdminContentSectionsRoute,
+  AdminContentSeoRoute: AdminContentSeoRoute,
+  AdminContentServicesRoute: AdminContentServicesRoute,
+  AdminContentSolutionsRoute: AdminContentSolutionsRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
-  AdminSplatRoute: AdminSplatRoute,
-  AdminLoginRoute: AdminLoginRoute,
   ApiAdminInviteUserRoute: ApiAdminInviteUserRoute,
   ApiCsvExportLeadsRoute: ApiCsvExportLeadsRoute,
   ServicesSlugRoute: ServicesSlugRoute,

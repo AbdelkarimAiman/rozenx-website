@@ -79,9 +79,9 @@ describe("lead export rules", () => {
 });
 
 describe("audit vocabulary", () => {
-  it("holds the 16 locked actions", () => {
-    expect(AUDIT_ACTIONS).toHaveLength(16);
-    expect(new Set(AUDIT_ACTIONS).size).toBe(16);
+  it("holds the 17 locked actions", () => {
+    expect(AUDIT_ACTIONS).toHaveLength(17);
+    expect(new Set(AUDIT_ACTIONS).size).toBe(17);
   });
 });
 

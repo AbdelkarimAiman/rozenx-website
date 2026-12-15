@@ -2,7 +2,7 @@
 export const LEAD_CSV_COLUMNS = [
   "id",
   "created_at",
-  "status",
+  "updated_at",
   "full_name",
   "email",
   "phone",
@@ -12,10 +12,10 @@ export const LEAD_CSV_COLUMNS = [
   "budget_range",
   "timeline",
   "message",
+  "status",
   "source_locale",
   "referral_source",
   "has_attachment",
-  "updated_at",
 ] as const;
 export const LEAD_CSV_MAX_ROWS = 10_000;
 export function csvCell(value: unknown): string {
@@ -26,7 +26,11 @@ export function csvCell(value: unknown): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 export function csvRow(row: Record<string, unknown>): string {
-  return LEAD_CSV_COLUMNS.map((column) => csvCell(row[column])).join(",") + "\r\n";
+  const normalized: Record<string, unknown> = { ...row };
+  if (normalized["has_attachment"] === undefined) {
+    normalized["has_attachment"] = row["attachment_url"] != null;
+  }
+  return LEAD_CSV_COLUMNS.map((column) => csvCell(normalized[column])).join(",") + "\r\n";
 }
 export function leadsCsvFilename(date: Date): string {
   return `rozenx-leads-${date.toISOString().slice(0, 10).replace(/-/g, "")}.csv`;

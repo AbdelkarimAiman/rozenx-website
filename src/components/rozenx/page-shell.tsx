@@ -30,9 +30,7 @@ export function PageShell({ kind }: { kind: string }) {
     <main id="main" tabIndex={-1} className="site-container min-h-[60vh] py-24">
       <p className="section-label">RoZenX</p>
       <h1 className="section-title mt-5">{t(kind)}</h1>
-      <p className="mt-6 text-muted-foreground">
-        {t(kind === "login" || kind === "admin" ? "adminPending" : "pending")}
-      </p>
+      <p className="mt-6 text-muted-foreground">{t("pending")}</p>
       <Button variant="outline" asChild className="mt-10">
         <Link to="/">
           <ArrowLeft className="rtl:rotate-180" />

@@ -325,6 +325,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          avatar_url: string | null;
           created_at: string;
           email: string;
           full_name: string | null;
@@ -336,6 +337,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          avatar_url?: string | null;
           created_at?: string;
           email: string;
           full_name?: string | null;
@@ -346,6 +348,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          avatar_url?: string | null;
           created_at?: string;
           email?: string;
           full_name?: string | null;
@@ -599,7 +602,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Database["public"]["Enums"]["role"];
       };
-      get_dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_dashboard_metrics: { Args: { p_days?: number }; Returns: Json };
       get_site_settings: { Args: { p_keys?: string[] }; Returns: Json };
       has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["role"][] };

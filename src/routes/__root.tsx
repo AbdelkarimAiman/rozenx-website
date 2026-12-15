@@ -139,7 +139,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <Header />
+        {/* Public header is suppressed on /admin/* (ENG Gate 3 C1): staff
+            chrome (admin shell) replaces it, and the public nav must never
+            render above login/admin screens. */}
+        {!admin && <Header />}
         {!admin ? (
           <PublicGuard admin={false}>
             <Outlet />
