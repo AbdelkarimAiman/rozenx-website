@@ -227,7 +227,16 @@ export function PublicHome({
   const [builderProject, setBuilderProject] = useState("");
   const c = copy[locale];
   const heroSettingsQ = useSiteSettings("hero");
-  const hero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
+  const rawHero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
+  const hero = {
+    ...rawHero,
+    image_url:
+      typeof rawHero.image_url === "string" &&
+      rawHero.image_url.trim() &&
+      !rawHero.image_url.startsWith("/__l5e/")
+        ? rawHero.image_url
+        : siteSettings.hero.image_url,
+  };
   const servicesQ = useServices();
   const solutionsQ = useSolutions();
   const processQ = useProcessSteps();
@@ -306,6 +315,11 @@ export function PublicHome({
             src={hero.image_url}
             alt={localizedField(hero, "image_alt", locale)}
             fetchPriority="high"
+            onError={(e) => {
+              if (e.currentTarget.src !== window.location.origin + siteSettings.hero.image_url) {
+                e.currentTarget.src = siteSettings.hero.image_url;
+              }
+            }}
           />
           <m.div
             className="hero-decor-layer"

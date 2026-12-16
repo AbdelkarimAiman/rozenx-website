@@ -32,13 +32,10 @@ class HeroBackgroundBoundary extends Component<{ children: ReactNode }, { failed
 export function HeroBackground({ progress }: { progress?: MotionValue<number> | undefined }) {
   const { locale, reduced } = usePreferences();
   const osReduced = useReducedMotion();
-  const [mobile, setMobile] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(max-width: 767px)").matches,
-  );
+  const [mounted, setMounted] = useState(false);
+  const [mobile, setMobile] = useState(false);
   useEffect(() => {
+    setMounted(true);
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(max-width: 767px)");
     const update = () => setMobile(media.matches);
@@ -46,7 +43,7 @@ export function HeroBackground({ progress }: { progress?: MotionValue<number> | 
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  if (reduced || osReduced || mobile) return null;
+  if (!mounted || reduced || osReduced || mobile) return null;
   return (
     <HeroBackgroundBoundary>
       <Suspense fallback={null}>
