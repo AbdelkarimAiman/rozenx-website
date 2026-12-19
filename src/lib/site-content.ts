@@ -173,7 +173,9 @@ export const siteSettings = {
     eyebrow_en: "Digital studio for ambitious teams",
     eyebrow_ar: "استوديو رقمي للفرق الطموحة",
     title_en: "We bring your digital dreams to reality.",
-    title_ar: "نحن نجعل أحلامك الرقمية حقيقة.",
+    title_ar: "نُحوّل أحلامك الرقمية إلى واقع.",
+    title_dark_en: "From digital dreams to real-world products.",
+    title_dark_ar: "من الحلم الرقمي إلى منتج حقيقي على أرض الواقع.",
     sub_en:
       "High-craft digital execution for startups, SMEs, entrepreneurs, and ambitious individuals — from strategy to secure, production-ready delivery.",
     sub_ar:
@@ -184,8 +186,8 @@ export const siteSettings = {
     cta_secondary_en: "Explore solutions",
     cta_secondary_ar: "استكشف الحلول",
     cta_secondary_href: "/#solutions",
-    trust_line_en: "Bilingual (AR/EN) · Secure · Production-ready",
-    trust_line_ar: "ثنائي اللغة (AR/EN) · آمن · جاهز للإنتاج",
+    trust_line_en: "24h response · Fixed milestones · Full code ownership",
+    trust_line_ar: "رد خلال 24 ساعة · مراحل تسليم واضحة · ملكية كاملة للكود",
     image_url: heroAsset.url,
     image_alt_en: "Sculptural violet architecture in a bright digital design studio",
     image_alt_ar: "مجسم معماري بنفسجي في استوديو تصميم رقمي مضيء",
@@ -250,6 +252,26 @@ export const copy = {
   en: {
     servicesIntro: "End-to-end digital delivery from a single multidisciplinary team.",
     learn: "Learn more",
+    engagementTitle: "How we engage",
+    engagementIntro: "Choose the collaboration pace that matches your stage.",
+    engagementCta: "Discuss this model",
+    engagementModels: [
+      {
+        title: "Blueprint Sprint",
+        summary: "Scope, architecture, and roadmap before committing to a full build.",
+        highlights: ["Requirements workshop", "System architecture", "Milestone plan"],
+      },
+      {
+        title: "Custom Build",
+        summary: "End-to-end design, engineering, QA, and secure production launch.",
+        highlights: ["Bilingual UX/UI", "Full-stack build", "Production deployment"],
+      },
+      {
+        title: "Ongoing Partner",
+        summary: "Continuous iteration, optimization, and dedicated support post-launch.",
+        highlights: ["Feature iterations", "Performance & security", "Priority support"],
+      },
+    ],
     solutionsTitle: "On-Demand Ready Concepts",
     solutionsIntro:
       "Proven blueprints you can request today and evolve into a live product whenever you're ready.",
@@ -298,6 +320,26 @@ export const copy = {
   ar: {
     servicesIntro: "حلول رقمية متكاملة يُنفّذها فريق واحد متعدد التخصصات.",
     learn: "اعرف المزيد",
+    engagementTitle: "نماذج العمل والتعاون",
+    engagementIntro: "اختر أسلوب التعاون الأنسب لمرحلة مشروعك.",
+    engagementCta: "ناقش هذا النموذج",
+    engagementModels: [
+      {
+        title: "مخطط وتأسيس المشروع",
+        summary: "تحديد النطاق والهيكلة التقنية وخارطة الطريق قبل بدء التنفيذ الكامل.",
+        highlights: ["ورشة تحديد المتطلبات", "الهندسة المعمارية للنظام", "خطة ومراحل تسليم واضحة"],
+      },
+      {
+        title: "بناء منتج مخصص",
+        summary: "تصميم وهندسة واختبار وإطلاق متكامل لمنتج رقمي جاهز للإنتاج.",
+        highlights: ["تجربة مستخدم ثنائية اللغة", "تطوير متكامل وآمن", "إطلاق فعلي للإنتاج"],
+      },
+      {
+        title: "شريك تقني مستمر",
+        summary: "تطوير متواصل وتحسين للأداء ودعم تقني مخصّص بعد الإطلاق.",
+        highlights: ["تطوير ميزات متتابعة", "تحسين الأداء والأمان", "دعم فني بأولوية"],
+      },
+    ],
     solutionsTitle: "حلول جاهزة للإطلاق",
     solutionsIntro: "تصوّرات عملية جاهزة للطلب اليوم، نطوّرها معك إلى منتج متكامل وقتما تكون مستعداً.",
     request: "اطلب هذا الحل",

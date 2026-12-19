@@ -230,6 +230,14 @@ export function PublicHome({
   const rawHero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
   const hero = {
     ...rawHero,
+    title_dark_en:
+      typeof rawHero.title_dark_en === "string" && rawHero.title_dark_en.trim()
+        ? rawHero.title_dark_en
+        : siteSettings.hero.title_dark_en,
+    title_dark_ar:
+      typeof rawHero.title_dark_ar === "string" && rawHero.title_dark_ar.trim()
+        ? rawHero.title_dark_ar
+        : siteSettings.hero.title_dark_ar,
     image_url:
       typeof rawHero.image_url === "string" &&
       rawHero.image_url.trim() &&
@@ -334,7 +342,12 @@ export function PublicHome({
               <Asterisk className="size-4" />
               {localizedField(hero, "eyebrow", locale)}
             </p>
-            <h1 className="public-hero-title">{localizedField(hero, "title", locale)}</h1>
+            <h1 className="public-hero-title">
+              <span className="dark:hidden">{localizedField(hero, "title", locale)}</span>
+              <span className="hidden dark:inline">
+                {localizedField(hero, "title_dark", locale)}
+              </span>
+            </h1>
             <p className="public-hero-copy">{localizedField(hero, "sub", locale)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild>
@@ -371,6 +384,50 @@ export function PublicHome({
                   <OfferingCard row={row} index={i} kind="service" />
                 </Reveal>
               ))}
+            </div>
+            <div className="mt-14 border-t pt-12" aria-labelledby="engagement-models-heading">
+              <Reveal>
+                <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+                  <div>
+                    <p className="section-label mb-2">RoZenX / {c.engagementTitle}</p>
+                    <h3 id="engagement-models-heading" className="text-2xl font-semibold">
+                      {c.engagementTitle}
+                    </h3>
+                  </div>
+                  <p className="max-w-md text-sm text-muted-foreground">{c.engagementIntro}</p>
+                </div>
+              </Reveal>
+              <div className="grid gap-4 md:grid-cols-3">
+                {c.engagementModels.map((model, i) => (
+                  <Reveal key={model.title} index={i} depth="card" className="h-full">
+                    <div className="flex h-full flex-col rounded-xl border bg-card/70 p-6 transition-colors hover:border-primary/50">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-primary">0{i + 1}</span>
+                      </div>
+                      <h4 className="mt-3 text-lg font-semibold leading-snug">{model.title}</h4>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {model.summary}
+                      </p>
+                      <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
+                        {model.highlights.map((item) => (
+                          <li key={item} className="flex items-center gap-2">
+                            <Check className="size-3.5 shrink-0 text-primary" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link
+                        to="/"
+                        hash="contact"
+                        className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-semibold text-primary hover:underline"
+                      >
+                        {c.engagementCta}
+                        <ArrowUpRight className="size-3.5 rtl:rotate-180" />
+                      </Link>
+                    </div>
+                  </Reveal>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -450,7 +507,7 @@ export function PublicHome({
                           src={item["cover_image_url"] as string}
                           alt={localizedField(item, "title", locale)}
                           loading="lazy"
-                          className="mb-5 aspect-video w-full rounded-lg object-cover"
+                          className="mb-5 aspect-video w-full rounded-lg border border-border/60 object-cover"
                         />
                       ) : null}
                       <h3 className="text-lg font-semibold leading-snug">
