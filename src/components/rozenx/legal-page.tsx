@@ -20,17 +20,17 @@ const outlines = {
     ],
     ar: [
       "من نحن",
-      "ما نجمعه",
+      "البيانات التي نجمعها",
       "الأسس القانونية",
       "من يطّلع على البيانات",
       "معالجو البيانات",
       "ملفات تعريف الارتباط والتخزين المحلي",
-      "الاحتفاظ",
+      "مدة الاحتفاظ بالبيانات",
       "حقوقك",
-      "الأمان",
+      "أمن البيانات",
       "نقل البيانات دولياً",
-      "الأطفال",
-      "التغييرات والتواصل",
+      "خصوصية القُصَّر",
+      "التعديلات والتواصل",
     ],
   },
   terms: {
@@ -47,16 +47,16 @@ const outlines = {
       "Governing law & contact",
     ],
     ar: [
-      "القبول",
-      "طبيعة المخططات المعلوماتية",
+      "القبول بالشروط",
+      "طبيعة التصورات والمعلومات",
       "الاستخدام المقبول",
       "الملكية الفكرية",
       "روابط الأطراف الثالثة",
-      "التوفر",
-      "إخلاء المسؤولية",
-      "المسؤولية",
-      "التغييرات",
-      "القانون الحاكم والتواصل",
+      "توفّر الخدمة",
+      "إخلاء المسؤولية والضمانات",
+      "حدود المسؤولية",
+      "التعديلات على الشروط",
+      "القانون الواجب التطبيق والتواصل",
     ],
   },
 };
@@ -78,8 +78,8 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
           className="my-8 border-s-2 border-primary bg-accent p-5 text-sm text-accent-foreground"
         >
           {locale === "ar"
-            ? "المحتوى القانوني بانتظار إدارة المحتوى. هذا مخطط أولي وليس سياسة نافذة."
-            : "Legal content pending CMS. This is a draft outline, not an effective policy."}
+            ? "المحتوى القانوني قيد المراجعة والإعداد — يمثّل هذا النص هيكلاً أولياً ولا يُعدّ سياسة نافذة بعد."
+            : "Legal content is pending final review and publication. This is a draft outline, not an effective policy."}
         </p>
         {outlines[kind][locale].map((title, i) => (
           <section key={title} className="border-b py-6">
@@ -93,8 +93,8 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
             {kind === "privacy" && i === 5 && (
               <p className="mt-3 text-sm text-muted-foreground">
                 {locale === "ar"
-                  ? "تفضيلات اللغة والمظهر وتقليل الحركة محفوظة على جهازك."
-                  : "Language, appearance, and reduced-motion preferences are stored on your device."}
+                  ? "تُحفظ تفضيلات اللغة والمظهر وتقليل الحركة محلياً على جهازك فقط."
+                  : "Language, appearance, and reduced-motion preferences are stored locally on your device."}
               </p>
             )}
             {kind === "privacy" && i === 6 && (

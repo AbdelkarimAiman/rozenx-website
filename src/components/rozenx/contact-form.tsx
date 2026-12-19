@@ -40,7 +40,7 @@ const labels = {
     company: "Company",
     project_type: "Project type",
     solution_interest: "Solution interest",
-    budget_range: "Budget range",
+    budget_range: "Estimated budget",
     timeline: "Timeline",
     message: "Tell us about your project",
     attachment_url: "Attachment link",
@@ -56,7 +56,7 @@ const labels = {
     messageError: "Message is required (maximum 5,000 characters)",
     consentError: "Please agree to the Privacy Policy",
     unavailable: "Secure submission is not available yet. Your inquiry has not been sent.",
-    verification: "Verification will be available with secure submission.",
+    verification: "Security verification activates automatically with live submission.",
     details: "Project details",
     none: "No specific solution",
   },
@@ -67,7 +67,7 @@ const labels = {
     company: "الشركة",
     project_type: "نوع المشروع",
     solution_interest: "الحل المطلوب",
-    budget_range: "الميزانية",
+    budget_range: "الميزانية التقديرية",
     timeline: "المدة المستهدفة",
     message: "أخبرنا عن مشروعك",
     attachment_url: "رابط المرفق",
@@ -78,13 +78,13 @@ const labels = {
     verify: "تحقق من أنك إنسان",
     consent: "بالإرسال، فإنك توافق على",
     privacy: "سياسة الخصوصية",
-    nameError: "يجب أن يكون الاسم بين حرفين و200 حرف",
+    nameError: "يرجى إدخال اسم بين حرفين و200 حرف",
     emailError: "يرجى إدخال بريد إلكتروني صالح",
-    messageError: "الرسالة مطلوبة (بحد أقصى 5000 حرف)",
-    consentError: "يرجى الموافقة على سياسة الخصوصية",
-    unavailable: "الإرسال الآمن غير متاح بعد. لم يتم إرسال استفسارك.",
-    verification: "سيكون التحقق متاحاً مع الإرسال الآمن.",
-    details: "تفاصيل المشروع",
+    messageError: "يرجى كتابة تفاصيل المشروع (بحد أقصى 5000 حرف)",
+    consentError: "يرجى الموافقة على سياسة الخصوصية للمتابعة",
+    unavailable: "الإرسال الآمن غير متاح حالياً. لم يتم إرسال طلبك.",
+    verification: "سيتاح التحقق الأمني عند تفعيل خدمة الإرسال.",
+    details: "تفاصيل إضافية للمشروع",
     none: "لا يوجد حل محدد",
   },
 };
@@ -198,18 +198,18 @@ export function ContactForm({
       if (res.status === 429) {
         setServerError(
           locale === "ar"
-            ? "طلبات كثيرة جداً. يرجى المحاولة لاحقاً."
+            ? "تم تجاوز عدد الطلبات المسموح به. يرجى المحاولة بعد قليل."
             : "Too many requests. Please try again later.",
         );
       } else if (res.status === 403) {
         setServerError(
           locale === "ar"
-            ? "فشل التحقق الأمني. يرجى المحاولة مرة أخرى."
+            ? "تعذّر إتمام التحقق الأمني. يرجى المحاولة مرة أخرى."
             : "Verification failed. Please try again.",
         );
       } else if (res.status === 409) {
         setServerError(
-          locale === "ar" ? "تم رصد إرسال مكرر لنفس الطلب." : "Duplicate submission detected.",
+          locale === "ar" ? "تم رصد طلب مكرر خلال فترة قصيرة." : "Duplicate submission detected.",
         );
       } else if (res.status === 400) {
         setServerError(
@@ -362,8 +362,8 @@ export function ContactForm({
         <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
           <Paperclip className="size-3" />{" "}
           {locale === "ar"
-            ? "رابط فقط · حد المرفق 10 ميغابايت"
-            : "Link only · 10 MB attachment limit"}
+            ? "رابط خارجي فقط · الحد الأقصى للمرفقات 10 ميجابايت"
+            : "External link only · 10 MB file upload limit"}
         </p>
       </details>
       <div className="form-field">
@@ -485,8 +485,8 @@ export function ContactForm({
         {status === "success" && (
           <p role="status" className="mt-4 text-sm text-green-600">
             {locale === "ar"
-              ? "تم إرسال استفسارك بنجاح."
-              : "Your inquiry was submitted successfully."}
+              ? "تم استلام استفسارك بنجاح — سيتواصل معك فريقنا خلال 24 ساعة."
+              : "Your inquiry was received — our team will reply within 24 hours."}
           </p>
         )}
         {status === "error" && serverError && (

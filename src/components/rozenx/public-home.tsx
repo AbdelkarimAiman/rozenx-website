@@ -45,8 +45,8 @@ class SolutionBuilderBoundary extends Component<{ children: ReactNode }, { faile
   override render() {
     if (this.state.failed) {
       return (
-        <div className="h-40 rounded-xl bg-muted flex items-center justify-center text-sm text-muted-foreground">
-          Failed to load builder.
+        <div className="flex h-40 items-center justify-center rounded-xl bg-muted px-4 text-center text-sm text-muted-foreground">
+          Could not load the solution builder. Please refresh the page.
         </div>
       );
     }
@@ -130,7 +130,7 @@ export function OfferingCard({
 
   return (
     <m.article
-      className={`offering-card ${kind === "solution" ? "solution-card" : ""}${tilt.active && !disableMotion ? " is-tilting" : ""}`}
+      className={`offering-card h-full ${kind === "solution" ? "solution-card" : ""}${tilt.active && !disableMotion ? " is-tilting" : ""}`}
       onPointerMove={onPointerMove}
       onPointerLeave={resetTilt}
       onPointerCancel={resetTilt}
@@ -361,26 +361,34 @@ export function PublicHome({
       )}
       {isVisible("services") && (
         <section id="services" className="section-band">
-          <Reveal className="site-container">
-            <SectionHeading number="01" title={t("services")} sub={c.servicesIntro} />
+          <div className="site-container">
+            <Reveal>
+              <SectionHeading number="01" title={t("services")} sub={c.servicesIntro} />
+            </Reveal>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {liveServices.map((row, i) => (
-                <OfferingCard key={row.slug} row={row} index={i} kind="service" />
+                <Reveal key={row.slug} index={i} depth="card" className="h-full">
+                  <OfferingCard row={row} index={i} kind="service" />
+                </Reveal>
               ))}
             </div>
-          </Reveal>
+          </div>
         </section>
       )}
       {isVisible("solutions") && (
         <section id="solutions" className="section-band solutions-band">
-          <Reveal className="site-container">
-            <SectionHeading number="02" title={c.solutionsTitle} sub={c.solutionsIntro} />
+          <div className="site-container">
+            <Reveal>
+              <SectionHeading number="02" title={c.solutionsTitle} sub={c.solutionsIntro} />
+            </Reveal>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {liveSolutions.map((row, i) => (
-                <OfferingCard key={row.slug} row={row} index={i} kind="solution" />
+                <Reveal key={row.slug} index={i} depth="card" className="h-full">
+                  <OfferingCard row={row} index={i} kind="solution" />
+                </Reveal>
               ))}
             </div>
-            <div className="mt-10">
+            <Reveal delay={0.08} className="mt-10">
               <SolutionBuilderBoundary>
                 <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}>
                   <SolutionBuilder
@@ -392,85 +400,100 @@ export function PublicHome({
                   />
                 </Suspense>
               </SolutionBuilderBoundary>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
         </section>
       )}
       {isVisible("process") && (
         <section id="process" className="section-band">
-          <Reveal className="site-container">
-            <SectionHeading number="03" title={c.processTitle} />
+          <div className="site-container">
+            <Reveal>
+              <SectionHeading number="03" title={c.processTitle} />
+            </Reveal>
             <ol className="process-grid">
               {liveProcess.map((step, i) => (
                 <li key={step.title + i} className="process-step">
-                  <div className="step-top">
-                    <span className="step-number">0{i + 1}</span>
-                    <span className="step-rule" />
-                  </div>
-                  <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {step.description}
-                  </p>
+                  <Reveal index={i} depth="card">
+                    <div className="step-top">
+                      <span className="step-number">0{i + 1}</span>
+                      <span className="step-rule" />
+                    </div>
+                    <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {step.description}
+                    </p>
+                  </Reveal>
                 </li>
               ))}
             </ol>
-          </Reveal>
+          </div>
         </section>
       )}
       {isVisible("portfolio") && (
         <section id="portfolio" className="section-band">
-          <Reveal className="site-container">
-            <SectionHeading number="04" title={c.portfolioTitle} />
+          <div className="site-container">
+            <Reveal>
+              <SectionHeading number="04" title={c.portfolioTitle} />
+            </Reveal>
             {livePortfolio.length > 0 ? (
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {livePortfolio.map((item, i) => (
-                  <article className="offering-card" key={String(item["id"] ?? item["slug"] ?? i)}>
-                    {typeof item["cover_image_url"] === "string" && item["cover_image_url"] ? (
-                      <img
-                        src={item["cover_image_url"] as string}
-                        alt={localizedField(item, "title", locale)}
-                        loading="lazy"
-                        className="mb-5 aspect-video w-full rounded-lg object-cover"
-                      />
-                    ) : null}
-                    <h3 className="text-lg font-semibold leading-snug">
-                      {localizedField(item, "title", locale)}
-                    </h3>
-                    {localizedField(item, "client", locale) ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {localizedField(item, "client", locale)}
+                  <Reveal
+                    key={String(item["id"] ?? item["slug"] ?? i)}
+                    index={i}
+                    depth="card"
+                    className="h-full"
+                  >
+                    <article className="offering-card h-full">
+                      {typeof item["cover_image_url"] === "string" && item["cover_image_url"] ? (
+                        <img
+                          src={item["cover_image_url"] as string}
+                          alt={localizedField(item, "title", locale)}
+                          loading="lazy"
+                          className="mb-5 aspect-video w-full rounded-lg object-cover"
+                        />
+                      ) : null}
+                      <h3 className="text-lg font-semibold leading-snug">
+                        {localizedField(item, "title", locale)}
+                      </h3>
+                      {localizedField(item, "client", locale) ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {localizedField(item, "client", locale)}
+                        </p>
+                      ) : null}
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                        {localizedField(item, "summary", locale)}
                       </p>
-                    ) : null}
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                      {localizedField(item, "summary", locale)}
-                    </p>
-                    {Array.isArray(item["tags"]) && (item["tags"] as string[]).length > 0 ? (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {(item["tags"] as string[]).map((tag) => (
-                          <span key={tag} className="highlight-tag">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </article>
+                      {Array.isArray(item["tags"]) && (item["tags"] as string[]).length > 0 ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {(item["tags"] as string[]).map((tag) => (
+                            <span key={tag} className="highlight-tag">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </article>
+                  </Reveal>
                 ))}
               </div>
             ) : (
-              <div className="portfolio-empty">
-                <span className="offering-icon mb-5">
-                  <FolderOpen className="size-5" />
-                </span>
-                <p>{c.portfolioEmpty}</p>
-                <Button variant="outline" asChild className="mt-6">
-                  <Link to="/" hash="contact">
-                    {t("getInTouch")}
-                    <ArrowUpRight className="rtl:rotate-180" />
-                  </Link>
-                </Button>
-              </div>
+              <Reveal depth="card">
+                <div className="portfolio-empty">
+                  <span className="offering-icon mb-5">
+                    <FolderOpen className="size-5" />
+                  </span>
+                  <p>{c.portfolioEmpty}</p>
+                  <Button variant="outline" asChild className="mt-6">
+                    <Link to="/" hash="contact">
+                      {t("getInTouch")}
+                      <ArrowUpRight className="rtl:rotate-180" />
+                    </Link>
+                  </Button>
+                </div>
+              </Reveal>
             )}
-          </Reveal>
+          </div>
         </section>
       )}
       {isVisible("faq") && (
@@ -493,19 +516,21 @@ export function PublicHome({
       {isVisible("contact") && (
         <section id="contact" className="section-band contact-band">
           <div className="site-container grid gap-12 lg:grid-cols-[.75fr_1.25fr]">
-            <div>
+            <Reveal>
               <SectionHeading number="06" title={c.contactTitle} sub={c.contactIntro} />
               <div className="contact-monogram" aria-hidden="true">
                 X<span>.</span>
               </div>
-            </div>
-            <div className="contact-card">
-              <ContactForm
-                projectType={(builderProject || projectType) ?? ""}
-                solutionInterest={(builderSolution || solutionInterest) ?? ""}
-                message={builderMsg}
-              />
-            </div>
+            </Reveal>
+            <Reveal delay={0.08} depth="card">
+              <div className="contact-card">
+                <ContactForm
+                  projectType={(builderProject || projectType) ?? ""}
+                  solutionInterest={(builderSolution || solutionInterest) ?? ""}
+                  message={builderMsg}
+                />
+              </div>
+            </Reveal>
           </div>
         </section>
       )}
