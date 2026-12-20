@@ -49,17 +49,18 @@
   --popover: oklch(1 0 89.876);
   --popover-foreground: oklch(0.20641 0.03882 265.547);
   --primary: oklch(0.51366 0.2515 282.105);
+  --primary-text: oklch(0.51366 0.2515 282.105);
   --primary-foreground: oklch(1 0 89.876);
   --secondary: oklch(0.96762 0.00699 247.897);
   --secondary-foreground: oklch(0.20641 0.03882 265.547);
   --muted: oklch(0.96762 0.00699 247.897);
-  --muted-foreground: oklch(0.55639 0.0398 256.817);
+  --muted-foreground: oklch(0.49 0.04 256.817);
   --accent: oklch(0.95124 0.02341 295.124);
   --accent-foreground: oklch(0.37477 0.22417 275.558);
-  --destructive: oklch(0.63558 0.2082 25.378);
+  --destructive: oklch(0.52 0.21 25);
   --destructive-foreground: oklch(1 0 89.876);
   --border: oklch(0.92577 0.01321 255.028);
-  --input: oklch(0.92577 0.01321 255.028);
+  --input: oklch(0.85 0.02 255.028);
   --ring: oklch(0.51366 0.2515 282.105);
   --success: oklch(0.72046 0.19204 149.493);
   --warning: oklch(0.76973 0.16452 70.606);
@@ -79,6 +80,7 @@
   --popover: oklch(0.18715 0.03259 265.716);
   --popover-foreground: oklch(0.98383 0.00348 247.858);
   --primary: oklch(0.57708 0.22757 286.026);
+  --primary-text: oklch(0.75 0.16 286);
   --primary-foreground: oklch(1 0 89.876);
   --secondary: oklch(0.26122 0.03407 266.23);
   --secondary-foreground: oklch(0.98383 0.00348 247.858);
@@ -187,7 +189,7 @@
   transition: color 180ms;
 }
 .nav-link:hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .hero-section {
   position: relative;
@@ -238,7 +240,7 @@
   overflow-x: clip;
 }
 .section-label {
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -452,7 +454,7 @@ html[lang="ar"] .public-hero-title {
   border: 1px solid var(--border);
   border-radius: 50%;
   margin-top: 38px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .section-intro {
   margin-top: 16px;
@@ -548,7 +550,7 @@ html[data-reduced-motion="true"] .offering-card:hover::before {
   gap: 12px;
   padding-top: 26px;
   margin-top: auto;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 14px;
   font-weight: 600;
   min-height: 44px;

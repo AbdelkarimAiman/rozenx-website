@@ -72,6 +72,7 @@ import { useFaqs } from "@/queries/use-faqs";
 import { usePortfolio } from "@/queries/use-portfolio";
 import { useSectionsVisibility } from "@/queries/use-sections-visibility";
 import { useSiteSettings } from "@/queries/use-site-settings";
+import { isSafeHref } from "@/lib/admin/url-validation";
 const icons = [LayoutDashboard, Rocket, Users, Languages, Workflow, Fingerprint];
 export function OfferingCard({
   row,
@@ -321,7 +322,10 @@ export function PublicHome({
           <img
             className="hero-photo"
             src={hero.image_url}
-            alt={localizedField(hero, "image_alt", locale)}
+            width={1200}
+            height={800}
+            alt=""
+            aria-hidden="true"
             fetchPriority="high"
             onError={(e) => {
               if (e.currentTarget.src !== window.location.origin + siteSettings.hero.image_url) {
@@ -351,22 +355,30 @@ export function PublicHome({
             <p className="public-hero-copy">{localizedField(hero, "sub", locale)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild>
-                <a href={hero.cta_primary_href}>
+                <a href={isSafeHref(hero.cta_primary_href) ? hero.cta_primary_href : "/#contact"}>
                   {localizedField(hero, "cta_primary", locale)}
                   <ArrowUpRight className="rtl:rotate-180" />
                 </a>
               </Button>
               <Button variant="outline" asChild>
-                <a href={hero.cta_secondary_href}>
+                <a
+                  href={
+                    isSafeHref(hero.cta_secondary_href) ? hero.cta_secondary_href : "/#solutions"
+                  }
+                >
                   {localizedField(hero, "cta_secondary", locale)}
                 </a>
               </Button>
             </div>
             <p className="hero-trust">
-              <Check className="size-4 text-primary" />
+              <Check className="size-4 text-[var(--primary-text)]" />
               {localizedField(hero, "trust_line", locale)}
             </p>
-            <a href="#services" className="hero-scroll" aria-label={t("services")}>
+            <a
+              href="#services"
+              className="hero-scroll"
+              aria-label={locale === "ar" ? "انتقل إلى الخدمات" : "Scroll to services"}
+            >
               <ArrowDown className="size-4" />
             </a>
           </div>
@@ -402,7 +414,9 @@ export function PublicHome({
                   <Reveal key={model.title} index={i} depth="card" className="h-full">
                     <div className="flex h-full flex-col rounded-xl border bg-card/70 p-6 transition-colors hover:border-primary/50">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-primary">0{i + 1}</span>
+                        <span className="text-xs font-semibold text-[var(--primary-text)]">
+                          0{i + 1}
+                        </span>
                       </div>
                       <h4 className="mt-3 text-lg font-semibold leading-snug">{model.title}</h4>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -411,7 +425,7 @@ export function PublicHome({
                       <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
                         {model.highlights.map((item) => (
                           <li key={item} className="flex items-center gap-2">
-                            <Check className="size-3.5 shrink-0 text-primary" />
+                            <Check className="size-3.5 shrink-0 text-[var(--primary-text)]" />
                             <span>{item}</span>
                           </li>
                         ))}
@@ -419,7 +433,7 @@ export function PublicHome({
                       <Link
                         to="/"
                         hash="contact"
-                        className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-semibold text-primary hover:underline"
+                        className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-semibold text-[var(--primary-text)] hover:underline"
                       >
                         {c.engagementCta}
                         <ArrowUpRight className="size-3.5 rtl:rotate-180" />
@@ -505,6 +519,9 @@ export function PublicHome({
                       {typeof item["cover_image_url"] === "string" && item["cover_image_url"] ? (
                         <img
                           src={item["cover_image_url"] as string}
+                          width={800}
+                          height={450}
+                          decoding="async"
                           alt={localizedField(item, "title", locale)}
                           loading="lazy"
                           className="mb-5 aspect-video w-full rounded-lg border border-border/60 object-cover"

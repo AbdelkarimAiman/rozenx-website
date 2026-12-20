@@ -6,6 +6,7 @@ export const Route = createFileRoute("/privacy")({
     pageHead("Privacy", "RoZenX privacy — legal content outline pending review and publication.", {
       path: "/privacy",
       pageKey: "privacy",
+      robots: "noindex, follow",
     }),
   component: Page,
 });

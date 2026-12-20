@@ -15,7 +15,7 @@ export function corsHeaders(request: Request): Record<string, string> {
   const match = origin && allowed.includes(origin) ? origin : (allowed[0] ?? "");
   return {
     "Access-Control-Allow-Origin": match,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Expose-Headers":
       "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After",

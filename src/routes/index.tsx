@@ -2,8 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { PublicHome } from "@/components/rozenx/public-home";
 import { pageHead } from "@/components/rozenx/page-shell";
-import { siteSettings } from "@/lib/site-content";
-import { loadSeoContext, buildSeoHead, organizationJsonLd, faqJsonLd } from "@/lib/seo";
+import { siteSettings, copy } from "@/lib/site-content";
+import {
+  loadSeoContext,
+  buildSeoHead,
+  organizationJsonLd,
+  websiteJsonLd,
+  faqJsonLd,
+} from "@/lib/seo";
 export const Route = createFileRoute("/")({
   validateSearch: z.object({
     project_type: z.string().optional(),
@@ -19,7 +25,18 @@ export const Route = createFileRoute("/")({
         "High-craft digital execution for startups, SMEs, entrepreneurs, and ambitious individuals — from strategy to secure, production-ready delivery.",
       seoRow: seo.seoRow,
       settings: seo.settings,
-      jsonLd: [organizationJsonLd(seo.settings), ...(seo.faqs.length ? [faqJsonLd(seo.faqs)] : [])],
+      jsonLd: [
+        organizationJsonLd(seo.settings),
+        websiteJsonLd(seo.settings),
+        faqJsonLd(
+          seo.faqs.length
+            ? seo.faqs
+            : copy.en.faq.map(([q, a]) => ({
+                question_en: q ?? null,
+                answer_en: a ?? null,
+              })),
+        ),
+      ],
     });
     return { head };
   },

@@ -483,7 +483,7 @@ export function ContactForm({
       </Button>
       <div aria-live="polite">
         {status === "success" && (
-          <p role="status" className="mt-4 text-sm text-green-600">
+          <p role="status" className="mt-4 text-sm text-emerald-700 dark:text-emerald-400">
             {locale === "ar"
               ? "تم استلام استفسارك بنجاح — سيتواصل معك فريقنا خلال 24 ساعة."
               : "Your inquiry was received — our team will reply within 24 hours."}

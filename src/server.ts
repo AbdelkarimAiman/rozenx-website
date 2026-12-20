@@ -52,14 +52,25 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Permissions-Policy":
     "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), ambient-light-sensor=(), autoplay=(), encrypted-media=()",
 };
 
-function applySecurityHeaders(response: Response): Response {
+function applySecurityHeaders(response: Response, request?: Request): Response {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     headers.set(name, value);
+  }
+  if (request) {
+    try {
+      const pathname = new URL(request.url).pathname;
+      if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/api/")) {
+        headers.set("X-Robots-Tag", "noindex, nofollow");
+      }
+    } catch {
+      // Ignore malformed request URLs.
+    }
   }
   return new Response(response.body, {
     status: response.status,
@@ -76,7 +87,7 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return applySecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      return applySecurityHeaders(await normalizeCatastrophicSsrResponse(response), request);
     } catch (error) {
       console.error(error);
       return applySecurityHeaders(
@@ -84,6 +95,7 @@ export default {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },
         }),
+        request,
       );
     }
   },

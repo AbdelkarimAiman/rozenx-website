@@ -231,15 +231,16 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-stretch">
         <div className="builder-controls flex min-w-0 flex-col justify-between rounded-xl border bg-card/60 p-5">
           <div>
-            <div className="mb-5">
-              <Label className="text-sm font-semibold">
+            <fieldset className="mb-5">
+              <legend className="text-sm font-semibold">
                 {locale === "ar" ? "اختر الحل الأساسي" : "Choose core solution"}
-              </Label>
+              </legend>
               <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {SOLUTIONS.map((s) => (
                   <button
                     key={s.id}
                     type="button"
+                    aria-pressed={solution === s.id}
                     onClick={() => setSolution(s.id)}
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-start text-sm transition",
@@ -252,25 +253,30 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
                   </button>
                 ))}
               </div>
-            </div>
-            <div className="space-y-2.5">
-              <Label className="text-sm font-semibold">
+            </fieldset>
+            <fieldset className="space-y-2.5">
+              <legend className="text-sm font-semibold">
                 {locale === "ar" ? "الوحدات" : "Modules"}
-              </Label>
+              </legend>
               {TOGGLES.map((item) => (
                 <div
                   key={item.key}
                   className="flex items-center justify-between gap-3 rounded-md border bg-background/60 px-3 py-2"
                 >
-                  <span className="text-sm">{locale === "ar" ? item.ar : item.en}</span>
+                  <Label
+                    htmlFor={`builder-toggle-${item.key}`}
+                    className="cursor-pointer text-sm font-normal"
+                  >
+                    {locale === "ar" ? item.ar : item.en}
+                  </Label>
                   <Switch
+                    id={`builder-toggle-${item.key}`}
                     checked={toggles[item.key]}
                     onCheckedChange={(v) => setToggles((p) => ({ ...p, [item.key]: v }))}
-                    aria-label={locale === "ar" ? item.ar : item.en}
                   />
                 </div>
               ))}
-            </div>
+            </fieldset>
           </div>
           <Button className="mt-5 w-full" onClick={handleBuild}>
             {locale === "ar" ? "اطلب هذا التصور" : "Build This"}
@@ -291,7 +297,7 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
                   <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
                   <span className="text-sm font-semibold">{locale === "ar" ? sol.ar : sol.en}</span>
                 </div>
-                <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-[var(--primary-text)]">
                   {formatModuleCount(activeCount, locale)}
                 </span>
               </div>
@@ -303,12 +309,14 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {toggles.bilingual && (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[var(--primary-text)]">
                         AR/EN
                       </span>
                     )}
                     {toggles.ai && (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">AI</span>
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[var(--primary-text)]">
+                        AI
+                      </span>
                     )}
                     {toggles.theme && (
                       <span className="rounded bg-muted px-1.5 py-0.5">
@@ -335,10 +343,10 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
                   <div
                     key={item.key}
                     className={cn(
-                      "rounded-md border px-2.5 py-2 text-xs transition-opacity",
+                      "rounded-md border px-2.5 py-2 text-xs transition-colors",
                       toggles[item.key]
                         ? "border-primary/40 bg-primary/5 text-foreground"
-                        : "opacity-40",
+                        : "border-dashed bg-muted/30 text-muted-foreground",
                     )}
                   >
                     {locale === "ar" ? item.ar : item.en}
@@ -360,7 +368,7 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
                 <span className="font-semibold">
                   {locale === "ar" ? "النطاق والمدة (توضيحي)" : "Scope & timeline (illustrative)"}
                 </span>
-                <span className="font-semibold text-primary">
+                <span className="font-semibold text-[var(--primary-text)]">
                   {Math.round(weeks)} {locale === "ar" ? "أسابيع" : "weeks"}
                 </span>
               </div>

@@ -469,6 +469,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       }
     >
       <Sidebar collapsible="icon">
+        <a href="#admin-main" className="skip-link">
+          {t("adminSkip")}
+        </a>
         <SidebarHeader className="border-b border-sidebar-border">
           <div className="flex h-14 items-center px-3">
             <Link to={"/admin" as never} aria-label={t("adminCrumbAdmin")}>
@@ -485,9 +488,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <AdminTopbar />
-        <a href="#admin-main" className="skip-link">
-          {t("adminSkip")}
-        </a>
         <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 p-4 text-sm sm:p-6">
           {children}
         </main>

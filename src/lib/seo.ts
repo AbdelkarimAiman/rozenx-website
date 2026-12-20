@@ -1,5 +1,27 @@
 import { siteSettings } from "./site-content";
 
+export const SITE_ORIGIN = "https://rozenx.net";
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.png`;
+
+export function toAbsoluteUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return SITE_ORIGIN;
+  try {
+    return new URL(trimmed, SITE_ORIGIN).href;
+  } catch {
+    return SITE_ORIGIN;
+  }
+}
+
+function resolveRasterOgImage(candidate: string): string {
+  const trimmed = candidate.trim();
+  if (!trimmed) return DEFAULT_OG_IMAGE;
+  if (/\.svg(?:[?#]|$)/i.test(trimmed)) return DEFAULT_OG_IMAGE;
+  if (trimmed.startsWith("/")) return toAbsoluteUrl(trimmed);
+  if (/^https:\/\//i.test(trimmed)) return trimmed;
+  return DEFAULT_OG_IMAGE;
+}
+
 export interface SeoRow {
   page_key: string;
   title_en?: string | null;
@@ -32,24 +54,53 @@ export function organizationJsonLd(settings?: SeoSettings | null) {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${SITE_ORIGIN}/#organization`,
     name,
+    url: SITE_ORIGIN,
+    logo: {
+      "@type": "ImageObject",
+      url: DEFAULT_OG_IMAGE,
+      width: 1200,
+      height: 630,
+    },
     description:
       settings?.site_defaults?.tagline_en || "Human-led multidisciplinary operational excellence.",
   };
 }
 
+export function websiteJsonLd(settings?: SeoSettings | null) {
+  const name = settings?.site_defaults?.site_name_en || "RoZenX";
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_ORIGIN}/#website`,
+    url: SITE_ORIGIN,
+    name,
+    inLanguage: ["en", "ar"],
+    publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+  };
+}
+
 export function serviceJsonLd(row: Record<string, unknown>, kind: "service" | "solution") {
   const name = (row["title_en"] as string) ?? "";
+  const slug = (row["slug"] as string) ?? "";
   const description =
     (kind === "solution"
       ? (row["pitch_en"] as string | null)
       : (row["summary_en"] as string | null)) ?? "";
+  const path = slug ? `/${kind === "service" ? "services" : "solutions"}/${slug}` : "/";
   return {
     "@context": "https://schema.org",
     "@type": "Service",
     name,
+    url: toAbsoluteUrl(path),
     ...(description ? { description } : {}),
-    provider: { "@type": "Organization", name: "RoZenX" },
+    provider: {
+      "@type": "Organization",
+      "@id": `${SITE_ORIGIN}/#organization`,
+      name: "RoZenX",
+      url: SITE_ORIGIN,
+    },
   };
 }
 
@@ -58,11 +109,11 @@ export function faqJsonLd(faqs: { question_en?: string | null; answer_en?: strin
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: faqs
-      .filter((f) => f.question_en)
+      .filter((f) => Boolean(f.question_en?.trim()) && Boolean(f.answer_en?.trim()))
       .map((f) => ({
         "@type": "Question",
         name: f.question_en as string,
-        acceptedAnswer: { "@type": "Answer", text: f.answer_en ?? "" },
+        acceptedAnswer: { "@type": "Answer", text: f.answer_en as string },
       })),
   };
 }
@@ -75,7 +126,7 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
       "@type": "ListItem",
       position: i + 1,
       name: item.name,
-      item: item.path,
+      item: toAbsoluteUrl(item.path.split("#")[0] || "/"),
     })),
   };
 }
@@ -87,6 +138,7 @@ export interface SeoHeadInput {
   title?: string;
   description?: string;
   type?: "website" | "article" | "object";
+  robots?: string;
   seoRows?: SeoRow[] | null;
   seoRow?: SeoRow | null;
   settings?: SeoSettings | null;
@@ -104,32 +156,45 @@ export function buildSeoHead(input: SeoHeadInput) {
     row?.description_en?.trim() ||
     input.description ||
     "RoZenX — Human-led multidisciplinary operational excellence.";
-  const ogImage =
+  const ogImage = resolveRasterOgImage(
     row?.og_image_url?.trim() ||
-    settings?.brand_assets?.og_default_image_url?.trim() ||
-    siteSettings.brand_assets.og_default_image_url?.trim() ||
-    "";
-  const canonical = row?.canonical_url?.trim() || input.path;
-  const twitterHandle = settings?.site_defaults?.twitter_handle?.trim() || "";
+      settings?.brand_assets?.og_default_image_url?.trim() ||
+      siteSettings.brand_assets.og_default_image_url?.trim() ||
+      "",
+  );
+  const canonical = toAbsoluteUrl(row?.canonical_url?.trim() || input.path);
+  const rawHandle = settings?.site_defaults?.twitter_handle?.trim() || "";
+  const twitterHandle = rawHandle ? (rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`) : "";
   const meta: Record<string, string>[] = [
     { title },
     { name: "description", content: description },
+    ...(input.robots ? [{ name: "robots", content: input.robots }] : []),
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:type", content: input.type ?? "website" },
+    { property: "og:url", content: canonical },
     { property: "og:site_name", content: siteName },
     { property: "og:locale", content: "en_US" },
-    ...(ogImage ? [{ property: "og:image", content: ogImage }] : []),
+    { property: "og:locale:alternate", content: "ar_AR" },
+    { property: "og:image", content: ogImage },
+    { property: "og:image:alt", content: title },
+    ...(ogImage === DEFAULT_OG_IMAGE
+      ? [
+          { property: "og:image:type", content: "image/png" },
+          { property: "og:image:width", content: "1200" },
+          { property: "og:image:height", content: "630" },
+        ]
+      : []),
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
-    ...(ogImage ? [{ name: "twitter:image", content: ogImage }] : []),
+    { name: "twitter:image", content: ogImage },
+    { name: "twitter:image:alt", content: title },
     ...(twitterHandle ? [{ name: "twitter:site", content: twitterHandle }] : []),
   ];
   const links: Record<string, string>[] = [
     { rel: "canonical", href: canonical },
     { rel: "alternate", hrefLang: "en", href: canonical },
-    { rel: "alternate", hrefLang: "ar", href: canonical },
     { rel: "alternate", hrefLang: "x-default", href: canonical },
   ];
   const jsonLd = (input.jsonLd ?? []).filter(Boolean);
@@ -141,7 +206,7 @@ export function buildSeoHead(input: SeoHeadInput) {
           scripts: jsonLd.map((data, idx) => ({
             id: `rozenx-jsonld-${idx}`,
             type: "application/ld+json",
-            children: JSON.stringify(data),
+            children: JSON.stringify(data).replace(/</g, "\\u003c"),
           })),
         }
       : {}),

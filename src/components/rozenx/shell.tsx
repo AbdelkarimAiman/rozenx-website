@@ -178,7 +178,7 @@ export function Header() {
               </SheetTrigger>
               <SheetContent side={locale === "ar" ? "left" : "right"} aria-describedby={undefined}>
                 <SheetTitle>{t("navigation")}</SheetTitle>
-                <nav className="mt-8 flex flex-col gap-4">
+                <nav aria-label={t("navigation")} className="mt-8 flex flex-col gap-4">
                   {[
                     ...headerItems,
                     ...(headerItems.some((i) => i.key === "contact" || i.href === "/#contact")

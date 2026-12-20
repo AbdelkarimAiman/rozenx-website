@@ -11,6 +11,7 @@ export function pageHead(
     path?: string;
     pageKey?: string;
     type?: "website" | "article" | "object";
+    robots?: string;
     jsonLd?: unknown[];
   },
 ) {
@@ -21,6 +22,7 @@ export function pageHead(
     title,
     description,
     type: opts?.type ?? "website",
+    ...(opts?.robots ? { robots: opts.robots } : {}),
     jsonLd: opts?.jsonLd ?? [],
   });
 }

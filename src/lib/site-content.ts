@@ -1,6 +1,7 @@
 import type { Locale } from "./preferences";
 import heroAsset from "@/assets/rozenx-studio.webp.asset.json";
 import { resolveSolutionProjectType } from "./builder-handoff";
+import { isSafeHref } from "./admin/url-validation";
 export interface Localized {
   [key: string]: unknown;
 }
@@ -405,7 +406,8 @@ export function contactLinks(channels = siteSettings.contact_channels) {
               )
             : null))
         : channels[url];
-    if (channels[flag] && value && /^https:\/\//.test(value)) result.push({ name, href: value });
+    if (channels[flag] && value && isSafeHref(value) && value.startsWith("https://"))
+      result.push({ name, href: value });
   }
   return result;
 }
