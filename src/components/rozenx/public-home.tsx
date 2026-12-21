@@ -85,13 +85,10 @@ export function OfferingCard({
 }) {
   const { locale, reduced } = usePreferences();
   const osReduced = useReducedMotion();
-  const [coarsePointer, setCoarsePointer] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(pointer: coarse)").matches,
-  );
+  const [mounted, setMounted] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(false);
   useEffect(() => {
+    setMounted(true);
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(pointer: coarse)");
     const update = () => setCoarsePointer(media.matches);
@@ -99,7 +96,7 @@ export function OfferingCard({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const disableMotion = reduced || Boolean(osReduced) || coarsePointer;
+  const disableMotion = mounted && (reduced || Boolean(osReduced) || coarsePointer);
   const c = copy[locale];
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 50, sy: 50, active: false });
   const Icon =
@@ -294,6 +291,10 @@ export function PublicHome({
     portfolioQ.data != null ? (portfolioQ.data as Record<string, unknown>[]) : [];
   const heroRef = useRef<HTMLElement>(null);
   const heroOsReduced = useReducedMotion();
+  const [heroMounted, setHeroMounted] = useState(false);
+  useEffect(() => {
+    setHeroMounted(true);
+  }, []);
   const heroProgress = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
@@ -304,7 +305,7 @@ export function PublicHome({
   const heroRotateYDown = useTransform(heroProgress, [0, 1], [0, 8]);
   const heroScale = useTransform(heroProgress, [0, 1], [1, 1.045]);
   const heroDecorOpacity = useTransform(heroProgress, [0, 1], [1, 0.35]);
-  const heroDisableMotion = reduced || Boolean(heroOsReduced);
+  const heroDisableMotion = heroMounted && (reduced || Boolean(heroOsReduced));
   const heroLayerStyle = heroDisableMotion
     ? undefined
     : {
