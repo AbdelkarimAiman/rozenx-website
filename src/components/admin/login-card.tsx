@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchOwnProfile, roleLanding, useAdminAuth } from "@/lib/admin/auth";
 import { Brand } from "@/components/rozenx/shell";
+import { registerAdminI18n } from "@/lib/i18n/admin";
 
 /**
  * Real admin sign-in (no shell, no sign-up anywhere):
@@ -21,7 +22,8 @@ import { Brand } from "@/components/rozenx/shell";
  * No denied URL is ever stored as a post-login target.
  */
 export function LoginCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  registerAdminI18n(i18n);
   const navigate = useNavigate();
   const auth = useAdminAuth();
 

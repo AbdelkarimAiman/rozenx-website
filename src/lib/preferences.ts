@@ -10,6 +10,14 @@ export function resolveLocale(value: string | null, language: string): Locale {
       ? "ar"
       : "en";
 }
+export const LOCALE_COOKIE = "rozenx-locale";
+
+export function parseLocaleCookie(cookieHeader: string | null | undefined): Locale | undefined {
+  if (!cookieHeader) return undefined;
+  const match = cookieHeader.match(/(?:^|;\s*)rozenx-locale=(en|ar)(?:;|$)/);
+  return match ? (match[1] as Locale) : undefined;
+}
+
 export const sectionIds = [
   "hero",
   "services",

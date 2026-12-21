@@ -12,6 +12,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { RozenxProvider } from "@/components/rozenx/provider";
+import { AdminI18nBridge } from "./admin-i18n-bridge";
 import { AuthProvider } from "@/lib/admin/auth-context";
 import { roleLanding, useAdminAuth, type AdminProfile, type AdminRole } from "@/lib/admin/auth";
 import { RoleGate } from "@/components/admin/role-gate";
@@ -100,9 +101,11 @@ function renderWithProviders(ui: ReactNode) {
   const utils = render(
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <AuthProvider>
-          <RouterProvider router={router} />
-        </AuthProvider>
+        <AdminI18nBridge>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </AdminI18nBridge>
       </RozenxProvider>
     </QueryClientProvider>,
   );

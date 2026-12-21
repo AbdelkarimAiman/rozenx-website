@@ -9,6 +9,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { createServerFn } from "@tanstack/react-start";
+import { getCookie } from "@tanstack/react-start/server";
 
 import appCss from "../styles.css?url";
 import { reportRuntimeError } from "../lib/error-reporting";
@@ -19,6 +21,14 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "@tanstack/react-router";
+import { LOCALE_COOKIE, type Locale } from "@/lib/preferences";
+
+const getInitialLocale = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Locale | undefined> => {
+    const raw = getCookie(LOCALE_COOKIE);
+    return raw === "ar" || raw === "en" ? raw : undefined;
+  },
+);
 
 function NotFoundComponent() {
   const { t } = useTranslation();
@@ -85,6 +95,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async () => {
+    try {
+      const initialLocale = await getInitialLocale();
+      return { initialLocale };
+    } catch {
+      return { initialLocale: undefined };
+    }
+  },
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -125,8 +143,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const data = Route.useLoaderData() as { initialLocale?: Locale } | undefined;
+  const initialLocale = data?.initialLocale;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang={initialLocale ?? "en"}
+      dir={initialLocale === "ar" ? "rtl" : undefined}
+      suppressHydrationWarning
+    >
       <head>
         <HeadContent />
       </head>
@@ -140,12 +164,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const data = Route.useLoaderData() as { initialLocale?: Locale } | undefined;
   const location = useLocation();
   const admin = location.pathname.startsWith("/admin");
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RozenxProvider>
+      <RozenxProvider initialLocale={data?.initialLocale}>
         {/* Public header is suppressed on /admin/* (ENG Gate 3 C1): staff
             chrome (admin shell) replaces it, and the public nav must never
             render above login/admin screens. */}

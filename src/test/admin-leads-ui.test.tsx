@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { RozenxProvider } from "@/components/rozenx/provider";
+import { AdminI18nBridge } from "./admin-i18n-bridge";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -178,7 +179,9 @@ function renderWithProviders(ui: React.ReactNode) {
   return render(
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        <AdminI18nBridge>
+          <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        </AdminI18nBridge>
       </RozenxProvider>
     </QueryClientProvider>,
   );
@@ -486,7 +489,9 @@ async function renderLeadsScreen() {
   return render(
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <RouterProvider router={router} />
+        <AdminI18nBridge>
+          <RouterProvider router={router} />
+        </AdminI18nBridge>
       </RozenxProvider>
     </QueryClientProvider>,
   );

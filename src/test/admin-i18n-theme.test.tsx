@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { RozenxProvider, usePreferences } from "@/components/rozenx/provider";
 import { en } from "@/lib/i18n/resources-en";
 import { ar } from "@/lib/i18n/resources-ar";
+import { registerAdminI18n } from "@/lib/i18n/admin";
 import { BilingualEditor } from "@/components/admin/bilingual-editor";
 import { StatCard } from "@/components/admin/stat-card";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -59,7 +60,8 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 function ChromeProbe() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  registerAdminI18n(i18n);
   const { locale, theme, setLocale, setTheme } = usePreferences();
   return (
     <div>
@@ -85,6 +87,7 @@ function ChromeProbe() {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  document.cookie = "rozenx-locale=; Max-Age=0; Path=/";
   document.documentElement.className = "";
   document.documentElement.removeAttribute("dir");
   document.documentElement.removeAttribute("lang");
@@ -97,6 +100,7 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.clear();
+  document.cookie = "rozenx-locale=; Max-Age=0; Path=/";
   document.documentElement.className = "";
   document.documentElement.removeAttribute("dir");
   document.documentElement.removeAttribute("lang");

@@ -330,26 +330,36 @@ function rpcArgs(input: InquirySubmission, tokenHash: string, ipHashValue: strin
 }
 
 /**
- * Owner notification (NOTIFY_TO_EMAIL): STUB.
- * No mail transport (SMTP/Resend/etc.) exists in this codebase yet, so this only logs
- * the inquiry_id (no PII) and never fails the request. TODO: wire a real transport.
+ * Owner notification via Resend API when RESEND_API_KEY and NOTIFY_TO_EMAIL are set.
+ * Optional NOTIFY_FROM_EMAIL overrides the sender. Never logs PII and never fails the request.
  */
 async function sendNotifyEmail(inquiryId: string): Promise<void> {
   try {
+    const apiKey = process.env["RESEND_API_KEY"];
     const to = process.env["NOTIFY_TO_EMAIL"];
-    if (!to) {
-      console.log(
-        "[contact-form-submit] notify skipped (NOTIFY_TO_EMAIL unset) inquiry",
-        inquiryId,
-      );
+    if (!apiKey || !to) {
       return;
     }
-    console.log(
-      "[contact-form-submit] notify stub: transport not implemented; would email inquiry",
-      inquiryId,
-    );
+    const from = process.env["NOTIFY_FROM_EMAIL"] || "RoZenX <notifications@rozenx.net>";
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: "New inquiry received on rozenx.net",
+        text: `A new inquiry was submitted on rozenx.net.\n\nInquiry ID: ${inquiryId}\nReview it inside the RoZenX admin dashboard: https://rozenx.net/admin/leads`,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      console.error("[contact-form-submit] notify resend status", response.status, inquiryId);
+    }
   } catch (error) {
-    console.error("[contact-form-submit] notify", error);
+    console.error("[contact-form-submit] notify", error instanceof Error ? error.name : "error");
   }
 }
 

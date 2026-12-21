@@ -14,6 +14,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { AuthProvider } from "@/lib/admin/auth-context";
 import { roleLanding, type AdminRole } from "@/lib/admin/auth";
 import { RozenxProvider } from "@/components/rozenx/provider";
+import { AdminI18nBridge } from "./admin-i18n-bridge";
 
 import DashboardScreen from "@/components/admin/screens/dashboard-screen";
 import AnalyticsScreen from "@/components/admin/screens/analytics-screen";
@@ -171,7 +172,9 @@ function renderWithProviders(ui: React.ReactNode, initialEntry = "/admin") {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <RozenxProvider>
-          <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+          <AdminI18nBridge>
+            <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+          </AdminI18nBridge>
         </RozenxProvider>
       </AuthProvider>
     </QueryClientProvider>,

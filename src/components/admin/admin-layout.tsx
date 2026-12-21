@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminScreenPending } from "./screen-states";
+import { registerAdminI18n } from "@/lib/i18n/admin";
 
 // The shell (sidebar/topbar/command palette) is its own lazy chunk so the
 // login + layout entry stays small (ENG-W3-01 §4 budget: <=60KB raw).
@@ -122,6 +123,8 @@ function AdminGate() {
 
 /** Admin layout component (loaded via admin.lazy.tsx as its own chunk). */
 export function AdminLayout() {
+  const { i18n } = useTranslation();
+  registerAdminI18n(i18n);
   return (
     <AuthProvider>
       <AdminGate />

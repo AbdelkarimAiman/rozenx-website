@@ -14,6 +14,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RozenxProvider } from "@/components/rozenx/provider";
+import { AdminI18nBridge } from "./admin-i18n-bridge";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { RoleGate } from "@/components/admin/role-gate";
 import { roleLanding, type AdminRole } from "@/lib/admin/auth";
@@ -91,7 +92,9 @@ function renderWithShell(ui: React.ReactNode) {
   return render(
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        <AdminI18nBridge>
+          <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        </AdminI18nBridge>
       </RozenxProvider>
     </QueryClientProvider>,
   );

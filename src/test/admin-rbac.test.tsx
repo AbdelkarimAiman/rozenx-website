@@ -16,6 +16,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RozenxProvider } from "@/components/rozenx/provider";
+import { useTranslation } from "react-i18next";
+import { registerAdminI18n } from "@/lib/i18n/admin";
+
+function AdminI18nBridge({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation();
+  registerAdminI18n(i18n);
+  return <>{children}</>;
+}
 import { RoleGate } from "@/components/admin/role-gate";
 import { SaveBar } from "@/components/admin/save-bar";
 import { StatCard } from "@/components/admin/stat-card";
@@ -194,7 +202,9 @@ function renderWithProviders(ui: React.ReactNode) {
   return render(
     <QueryClientProvider client={queryClient}>
       <RozenxProvider>
-        <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        <AdminI18nBridge>
+          <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+        </AdminI18nBridge>
       </RozenxProvider>
     </QueryClientProvider>,
   );
@@ -289,7 +299,9 @@ describe("route denial matrix — AccessDenied + zero fetches", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <RozenxProvider>
-          <RouterProvider router={router} />
+          <AdminI18nBridge>
+            <RouterProvider router={router} />
+          </AdminI18nBridge>
         </RozenxProvider>
       </QueryClientProvider>,
     );

@@ -73,6 +73,7 @@ function LocaleSwitchProbe() {
 }
 
 function resetDocument() {
+  document.cookie = "rozenx-locale=; Max-Age=0; Path=/";
   document.documentElement.lang = "";
   document.documentElement.dir = "";
   document.documentElement.className = "";
