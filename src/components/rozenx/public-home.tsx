@@ -11,6 +11,8 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Reveal } from "./reveal";
+import { PortfolioDetailModal } from "./portfolio-modal";
+import { localizePortfolioTag } from "@/lib/portfolio-showcase";
 import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
@@ -223,6 +225,7 @@ export function PublicHome({
   const [builderMsg, setBuilderMsg] = useState("");
   const [builderSolution, setBuilderSolution] = useState("");
   const [builderProject, setBuilderProject] = useState("");
+  const [selectedPortfolio, setSelectedPortfolio] = useState<Record<string, unknown> | null>(null);
   const c = copy[locale];
   const heroSettingsQ = useSiteSettings("hero");
   const rawHero = { ...siteSettings.hero, ...(heroSettingsQ.data as object | undefined) };
@@ -508,50 +511,77 @@ export function PublicHome({
               <SectionHeading number="04" title={c.portfolioTitle} />
             </Reveal>
             {livePortfolio.length > 0 ? (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {livePortfolio.map((item, i) => (
-                  <Reveal
-                    key={String(item["id"] ?? item["slug"] ?? i)}
-                    index={i}
-                    depth="card"
-                    className="h-full"
-                  >
-                    <article className="offering-card h-full">
-                      {typeof item["cover_image_url"] === "string" && item["cover_image_url"] ? (
-                        <img
-                          src={item["cover_image_url"] as string}
-                          width={800}
-                          height={450}
-                          decoding="async"
-                          alt={localizedField(item, "title", locale)}
-                          loading="lazy"
-                          className="mb-5 aspect-video w-full rounded-lg border border-border/60 object-cover"
-                        />
-                      ) : null}
-                      <h3 className="text-lg font-semibold leading-snug">
-                        {localizedField(item, "title", locale)}
-                      </h3>
-                      {localizedField(item, "client", locale) ? (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {localizedField(item, "client", locale)}
-                        </p>
-                      ) : null}
-                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                        {localizedField(item, "summary", locale)}
-                      </p>
-                      {Array.isArray(item["tags"]) && (item["tags"] as string[]).length > 0 ? (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {(item["tags"] as string[]).map((tag) => (
-                            <span key={tag} className="highlight-tag">
-                              {tag}
+              <>
+                <div className="grid gap-5 md:grid-cols-2">
+                  {livePortfolio.map((item, i) => {
+                    const title = localizedField(item, "title", locale);
+                    const client = localizedField(item, "client", locale);
+                    const summary = localizedField(item, "summary", locale);
+                    const tags = Array.isArray(item["tags"]) ? (item["tags"] as string[]) : [];
+                    return (
+                      <Reveal
+                        key={String(item["id"] ?? item["slug"] ?? i)}
+                        index={i}
+                        depth="card"
+                        className="h-full"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPortfolio(item)}
+                          className="offering-card flex h-full w-full cursor-pointer flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        >
+                          {typeof item["cover_image_url"] === "string" &&
+                          item["cover_image_url"] ? (
+                            <img
+                              src={item["cover_image_url"] as string}
+                              width={800}
+                              height={450}
+                              decoding="async"
+                              alt={title}
+                              loading="lazy"
+                              className="mb-5 aspect-video w-full rounded-lg border border-border/60 object-cover"
+                            />
+                          ) : null}
+                          {client ? (
+                            <span className="mb-2 inline-flex w-fit items-center rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                              {client}
                             </span>
-                          ))}
-                        </div>
-                      ) : null}
-                    </article>
-                  </Reveal>
-                ))}
-              </div>
+                          ) : null}
+                          <h3 className="text-lg font-semibold leading-snug">{title}</h3>
+                          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                            {summary}
+                          </p>
+                          {tags.length > 0 ? (
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {tags.map((tag) => (
+                                <span key={tag} className="highlight-tag">
+                                  {localizePortfolioTag(tag, locale)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                          <span className="card-link mt-auto pt-5">
+                            {locale === "ar" ? "عرض تفاصيل المشروع" : "View case study"}
+                            <ArrowUpRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+                          </span>
+                        </button>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+                <PortfolioDetailModal
+                  item={selectedPortfolio}
+                  open={Boolean(selectedPortfolio)}
+                  onOpenChange={(open) => {
+                    if (!open) setSelectedPortfolio(null);
+                  }}
+                  onRequestSimilar={(payload) => {
+                    setBuilderProject(payload.projectType);
+                    setBuilderSolution(payload.solutionInterest);
+                    setBuilderMsg(payload.message);
+                  }}
+                />
+              </>
             ) : (
               <Reveal depth="card">
                 <div className="portfolio-empty">

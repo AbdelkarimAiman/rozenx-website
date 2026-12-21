@@ -45,14 +45,6 @@ const STATUS_LABEL_KEY: Record<InquiryStatus, string> = {
   archived: "adminLeadStatusArchived",
 };
 
-const STATUS_ICON: Record<InquiryStatus, string> = {
-  new: "●",
-  in_review: "◐",
-  contacted: "▸",
-  won: "✓",
-  archived: "—",
-};
-
 interface QueryFilters {
   selectedStatuses: InquiryStatus[];
   projectType: string; // "all" = no filter
@@ -601,10 +593,7 @@ function LeadsBody() {
                       <TableCell>{row.budget_range ?? "—"}</TableCell>
                       <TableCell>{row.timeline ?? "—"}</TableCell>
                       <TableCell>
-                        <StatusBadge
-                          status={row.status}
-                          label={`${STATUS_ICON[row.status]} ${t(STATUS_LABEL_KEY[row.status])}`}
-                        />
+                        <StatusBadge status={row.status} label={t(STATUS_LABEL_KEY[row.status])} />
                       </TableCell>
                       <TableCell>
                         <span dir="ltr" className="uppercase">
