@@ -389,7 +389,7 @@ export function PublicHome({
         </section>
       )}
       {isVisible("services") && (
-        <section id="services" className="section-band">
+        <section id="services" className="section-band scroll-mt-28">
           <div className="site-container">
             <Reveal>
               <SectionHeading number="01" title={t("services")} sub={c.servicesIntro} />
@@ -406,7 +406,10 @@ export function PublicHome({
                 <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                   <div>
                     <p className="section-label mb-2">RoZenX / {c.engagementTitle}</p>
-                    <h3 id="engagement-models-heading" className="text-2xl font-semibold">
+                    <h3
+                      id="engagement-models-heading"
+                      className="scroll-mt-28 text-2xl font-semibold"
+                    >
                       {c.engagementTitle}
                     </h3>
                   </div>
@@ -451,7 +454,7 @@ export function PublicHome({
         </section>
       )}
       {isVisible("solutions") && (
-        <section id="solutions" className="section-band solutions-band">
+        <section id="solutions" className="section-band solutions-band scroll-mt-28">
           <div className="site-container">
             <Reveal>
               <SectionHeading number="02" title={c.solutionsTitle} sub={c.solutionsIntro} />
@@ -480,7 +483,7 @@ export function PublicHome({
         </section>
       )}
       {isVisible("process") && (
-        <section id="process" className="section-band">
+        <section id="process" className="section-band scroll-mt-28">
           <div className="site-container">
             <Reveal>
               <SectionHeading number="03" title={c.processTitle} />
@@ -505,12 +508,40 @@ export function PublicHome({
         </section>
       )}
       {isVisible("portfolio") && (
-        <section id="portfolio" className="section-band">
+        <section id="portfolio" className="section-band scroll-mt-28">
           <div className="site-container">
             <Reveal>
               <SectionHeading number="04" title={c.portfolioTitle} />
             </Reveal>
-            {livePortfolio.length > 0 ? (
+            {portfolioQ.isLoading ? (
+              <div
+                aria-busy="true"
+                aria-label={locale === "ar" ? "جارٍ تحميل الأعمال" : "Loading portfolio items"}
+                className="grid gap-5 md:grid-cols-2"
+              >
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    aria-hidden="true"
+                    className="offering-card flex h-full animate-pulse flex-col"
+                  >
+                    <div className="mb-5 aspect-video w-full rounded-lg bg-muted" />
+                    <div className="mb-3 h-5 w-36 rounded-full bg-muted" />
+                    <div className="h-6 w-3/4 rounded bg-muted" />
+                    <div className="mt-3 h-4 w-full rounded bg-muted" />
+                    <div className="mt-2 h-4 w-5/6 rounded bg-muted" />
+                    <div className="mt-5 flex gap-2">
+                      <div className="h-6 w-16 rounded-full bg-muted" />
+                      <div className="h-6 w-20 rounded-full bg-muted" />
+                      <div className="h-6 w-14 rounded-full bg-muted" />
+                    </div>
+                    <div className="mt-auto pt-6">
+                      <div className="h-4 w-28 rounded bg-muted" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : livePortfolio.length > 0 ? (
               <>
                 <div className="grid gap-5 md:grid-cols-2">
                   {livePortfolio.map((item, i) => {
@@ -602,7 +633,7 @@ export function PublicHome({
         </section>
       )}
       {isVisible("faq") && (
-        <section id="faq" className="section-band">
+        <section id="faq" className="section-band scroll-mt-28">
           <Reveal className="site-container grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
             <SectionHeading number="05" title={c.faqTitle} />
             <Accordion type="single" collapsible>
@@ -619,7 +650,7 @@ export function PublicHome({
         </section>
       )}
       {isVisible("contact") && (
-        <section id="contact" className="section-band contact-band">
+        <section id="contact" className="section-band contact-band scroll-mt-28">
           <div className="site-container grid gap-12 lg:grid-cols-[.75fr_1.25fr]">
             <Reveal>
               <SectionHeading number="06" title={c.contactTitle} sub={c.contactIntro} />

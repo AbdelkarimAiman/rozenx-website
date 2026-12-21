@@ -329,18 +329,121 @@ function rpcArgs(input: InquirySubmission, tokenHash: string, ipHashValue: strin
   };
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function parseNotifyRecipients(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(",")) {
+    const email = part.trim();
+    const key = email.toLowerCase();
+    if (email && EMAIL_RE.test(email) && !seen.has(key)) {
+      seen.add(key);
+      out.push(email);
+    }
+  }
+  return out;
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function buildNotifyEmailContent(
+  inquiryId: string,
+  input: InquirySubmission,
+  attachmentFilename?: string | null,
+): { subject: string; text: string; html: string } {
+  const clean = (v: string | undefined | null) => (v && v.trim() ? v.trim() : "—");
+  const attachmentText = attachmentFilename ? `Yes — ${attachmentFilename}` : "None";
+  const localeLabel = input.source_locale ? input.source_locale.toUpperCase() : "—";
+  const adminUrl = "https://rozenx.net/admin/leads";
+
+  const rows: [string, string][] = [
+    ["Full Name", clean(input.full_name)],
+    ["Email", clean(input.email)],
+    ["Phone", clean(input.phone)],
+    ["Company", clean(input.company)],
+    ["Project Type", clean(input.project_type)],
+    ["Solution Interest", clean(input.solution_interest)],
+    ["Budget", clean(input.budget_range)],
+    ["Timeline", clean(input.timeline)],
+    ["Referral Source", clean(input.referral_source)],
+    ["Locale", localeLabel],
+    ["Attachment", attachmentText],
+    ["Inquiry ID", inquiryId],
+  ];
+
+  const subject = `New inquiry on rozenx.net — ${input.full_name.trim().slice(0, 80)}${
+    input.project_type ? ` (${input.project_type.trim().slice(0, 40)})` : ""
+  }`;
+
+  const text = [
+    "A new inquiry was submitted on rozenx.net.",
+    "",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    "Message:",
+    input.message.trim(),
+    "",
+    `Review inside Admin: ${adminUrl}`,
+  ].join("\n");
+
+  const tableRows = rows
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-size:13px;white-space:nowrap;vertical-align:top;"><strong>${escapeHtml(label)}</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#111827;font-size:13px;word-break:break-word;">${escapeHtml(value)}</td></tr>`,
+    )
+    .join("");
+
+  const htmlMessage = escapeHtml(input.message.trim()).replace(/\r?\n/g, "<br />");
+
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+    <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+      <div style="padding:20px 24px;background:#5b3df5;color:#ffffff;">
+        <h1 style="margin:0;font-size:18px;font-weight:600;">New Inquiry on rozenx.net</h1>
+      </div>
+      <div style="padding:20px 24px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">${tableRows}</table>
+        <div style="margin-bottom:24px;">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#6b7280;">Message</p>
+          <div style="padding:14px 16px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;font-size:14px;line-height:1.6;color:#111827;">${htmlMessage}</div>
+        </div>
+        <a href="${adminUrl}" style="display:inline-block;padding:10px 18px;background:#5b3df5;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">Open Admin Leads</a>
+      </div>
+    </div>
+  </body>
+</html>`;
+
+  return { subject, text, html };
+}
+
 /**
  * Owner notification via Resend API when RESEND_API_KEY and NOTIFY_TO_EMAIL are set.
+ * NOTIFY_TO_EMAIL accepts a single address or comma-separated list.
  * Optional NOTIFY_FROM_EMAIL overrides the sender. Never logs PII and never fails the request.
  */
-async function sendNotifyEmail(inquiryId: string): Promise<void> {
+async function sendNotifyEmail(
+  inquiryId: string,
+  input: InquirySubmission,
+  attachmentFilename?: string | null,
+): Promise<void> {
   try {
     const apiKey = process.env["RESEND_API_KEY"];
-    const to = process.env["NOTIFY_TO_EMAIL"];
-    if (!apiKey || !to) {
+    const recipients = parseNotifyRecipients(process.env["NOTIFY_TO_EMAIL"]);
+    if (!apiKey || recipients.length === 0) {
       return;
     }
     const from = process.env["NOTIFY_FROM_EMAIL"] || "RoZenX <notifications@rozenx.net>";
+    const { subject, text, html } = buildNotifyEmailContent(inquiryId, input, attachmentFilename);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -349,9 +452,11 @@ async function sendNotifyEmail(inquiryId: string): Promise<void> {
       },
       body: JSON.stringify({
         from,
-        to: [to],
-        subject: "New inquiry received on rozenx.net",
-        text: `A new inquiry was submitted on rozenx.net.\n\nInquiry ID: ${inquiryId}\nReview it inside the RoZenX admin dashboard: https://rozenx.net/admin/leads`,
+        to: recipients,
+        reply_to: input.email,
+        subject,
+        text,
+        html,
       }),
       signal: AbortSignal.timeout(5000),
     });
@@ -541,8 +646,11 @@ export async function handleContactFormSubmit(request: Request): Promise<Respons
   ]);
   if (events.error) console.error("[contact-form-submit] analytics", events.error.message);
 
-  // (10) Owner notification email — best-effort stub, never fails the request.
-  await sendNotifyEmail(inquiryId);
+  // (10) Owner notification email — best-effort, never fails the request.
+  const attachmentFilename = input.attachment_key
+    ? safeAttachmentName(input.attachment_key.slice(input.attachment_key.lastIndexOf("/") + 1))
+    : null;
+  await sendNotifyEmail(inquiryId, input, attachmentFilename);
 
   // (11) Accepted.
   return respond(202, { inquiry_id: inquiryId, status: "new" });

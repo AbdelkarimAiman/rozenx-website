@@ -227,7 +227,7 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
   }
 
   return (
-    <div className="solution-builder min-w-0">
+    <div id="solution-builder" className="solution-builder min-w-0 scroll-mt-28">
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-stretch">
         <div className="builder-controls flex min-w-0 flex-col justify-between rounded-xl border bg-card/60 p-5">
           <div>
@@ -261,7 +261,7 @@ export function SolutionBuilder({ onBuild }: { onBuild?: (s: BuilderSelection) =
               {TOGGLES.map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-center justify-between gap-3 rounded-md border bg-background/60 px-3 py-2"
+                  className="flex scroll-mt-28 items-center justify-between gap-3 rounded-md border bg-background/60 px-3 py-2"
                 >
                   <Label
                     htmlFor={`builder-toggle-${item.key}`}

@@ -35,23 +35,36 @@ export function Reveal({
   }, []);
 
   const disableMotion = mounted && (reduced || Boolean(osReduced));
-  const inView = useInView(ref, { once: true, amount: 0.06, margin: "0px 0px -32px 0px" });
+  const [hashSnap, setHashSnap] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash) {
+      setHashSnap(true);
+    }
+    const onHashChange = () => setHashSnap(true);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const inView = useInView(ref, { once: true, amount: 0.02, margin: "0px 0px -16px 0px" });
+  const snapImmediate = disableMotion || hashSnap;
 
   const hiddenState =
     depth === "card"
-      ? { opacity: 0.84, y: 24, scale: 0.96, rotateX: 4 }
-      : { opacity: 0.9, y: 28, scale: 0.985, rotateX: 3 };
+      ? { opacity: 0.9, y: 20, scale: 0.97, rotateX: 3 }
+      : { opacity: 0.94, y: 24, scale: 0.99, rotateX: 2 };
 
   return (
     <div ref={ref} style={{ perspective: 1100 }}>
       <m.div
         className={cn(className)}
         initial={false}
-        animate={disableMotion || inView ? { opacity: 1, y: 0, scale: 1, rotateX: 0 } : hiddenState}
+        animate={snapImmediate || inView ? { opacity: 1, y: 0, scale: 1, rotateX: 0 } : hiddenState}
         transition={{
-          duration: disableMotion ? 0 : depth === "card" ? 0.52 : 0.6,
+          duration: snapImmediate ? 0 : depth === "card" ? 0.45 : 0.52,
           ease: [0.16, 1, 0.3, 1],
-          delay: disableMotion ? 0 : Math.min(index * 0.065 + delay, 0.35),
+          delay: snapImmediate ? 0 : Math.min(index * 0.055 + delay, 0.28),
         }}
         style={{ transformOrigin: "center bottom" }}
       >
